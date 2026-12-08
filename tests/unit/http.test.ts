@@ -1203,6 +1203,18 @@ describe('formatCkanError', () => {
     expect(result).not.toContain('ckan_package_show');
   });
 
+  it('404 on package_search keeps the message and says the search endpoint was not found here (#615)', () => {
+    const err = new CkanApiError('CKAN API error (404): Not Found', 404, 'package_search', 'https://example.org/data');
+    const result = formatCkanError(err, 'ckan_package_search');
+    expect(result.startsWith('CKAN API error (404): Not Found\n')).toBe(true);
+    expect(result).toContain('CKAN search endpoint was not found at this address');
+    expect(result).toContain('`server_url`');
+    expect(result).toContain('another platform');
+    // a catalogue search: nothing about a missing dataset or the package_show hint
+    expect(result).not.toContain('ckan_package_show');
+    expect(result).not.toContain('valid dataset name');
+  });
+
   it('404 on package_show mentions ckan_package_search', () => {
     const err = new CkanApiError('CKAN API error (404): Not Found', 404, 'package_show');
     const result = formatCkanError(err, 'ckan_package_show');
