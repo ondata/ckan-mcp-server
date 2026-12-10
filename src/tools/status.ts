@@ -24,6 +24,21 @@ export function formatStatusMarkdown(result: { ckan_version?: string; site_title
     hvdLine;
 }
 
+/**
+ * Status of a portal whose `status_show` is blocked while its search works: data.gov.uk
+ * answers an nginx 403 to that one action and 61,365 datasets to `package_search` (#628).
+ */
+export function formatStatusBlockedMarkdown(serverUrl: string, datasetCount: number, statusError: string): string {
+  const sparql = getPortalSparqlConfig(serverUrl);
+  const sparqlLine = sparql ? `**SPARQL Endpoint**: ${sparql.endpoint_url}\n` : "";
+  return `# CKAN Server Status\n\n` +
+    `**Server**: ${serverUrl}\n` +
+    `**Status**: ✅ Online (the CKAN API answers searches)\n` +
+    `**Datasets**: ${datasetCount}\n` +
+    `**Status endpoint**: not available on this portal (${sanitizeInline(statusError)}), so the CKAN version and site details are unknown.\n` +
+    sparqlLine;
+}
+
 export function registerStatusTools(server: McpServer) {
   /**
    * Check CKAN server status
@@ -84,6 +99,21 @@ Typical workflow: ckan_status_show (verify server is up) → ckan_package_search
           error.serverUrl && getPortalMigration(error.serverUrl);
         if (migrated) {
           return { content: [{ type: "text", text: formatCkanError(error, "ckan_status_show") }], isError: true };
+        }
+        // Some portals block `status_show` alone (data.gov.uk: nginx 403) while the rest of
+        // the API works. One search with no rows tells that apart from "no CKAN here".
+        if (error instanceof CkanApiError && (error.status === 403 || error.status === 404)) {
+          try {
+            const probe = await makeCkanRequest<any>(params.server_url, 'package_search', { rows: 0 });
+            if (typeof probe?.count === 'number') {
+              return {
+                content: [{ type: "text", text: addDemoFooter(formatStatusBlockedMarkdown(params.server_url, probe.count, error.message)) }],
+                structuredContent: cappedStructured({ status_show_available: false, status_show_error: error.message, package_count: probe.count })
+              };
+            }
+          } catch {
+            // The search fails too: no CKAN API here, keep the message below.
+          }
         }
         // The generic hints send the caller to `ckan_status_show`, which is this tool. Most
         // failures here are a site that is up but is not the CKAN API (open.ottawa.ca is an

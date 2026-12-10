@@ -73,3 +73,53 @@ describe("ckan_status_show on a site that is not the CKAN API", () => {
     expect(String(vi.mocked(axios.get).mock.calls[0][0])).toContain("ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/status_show");
   });
 });
+
+describe("ckan_status_show when only status_show is blocked (#628)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(axios.isAxiosError).mockReturnValue(true);
+  });
+
+  const byAction = (status: number, searchOk: boolean) => async (url: string) => {
+    if (String(url).endsWith("/status_show")) throw { response: { status, statusText: "Forbidden", data: {} } };
+    if (searchOk) return { data: { success: true, result: { count: 61365, results: [] } } };
+    throw { response: { status: 404, data: {} } };
+  };
+
+  it.each([403, 404])("%s on status_show with a working search: online, with the dataset count", async (status) => {
+    vi.mocked(axios.get).mockImplementation(byAction(status, true) as any);
+
+    const result = await callStatus("https://example.org/data");
+    const text = result.content[0].text;
+
+    expect(result.isError).toBeFalsy();
+    expect(text).toContain("✅ Online (the CKAN API answers searches)");
+    expect(text).toContain("**Datasets**: 61365");
+    expect(text).toContain(`CKAN API error (${status})`);
+    expect(text).not.toContain("offline or not a valid CKAN instance");
+    const search = vi.mocked(axios.get).mock.calls.find(([u]) => String(u).endsWith("/package_search"));
+    expect(search?.[1]?.params).toMatchObject({ rows: 0 });
+  });
+
+  it("search failing too keeps the not-CKAN message", async () => {
+    vi.mocked(axios.get).mockImplementation(byAction(403, false) as any);
+
+    const result = await callStatus("https://example.org/data");
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("offline or not a valid CKAN instance");
+    expect(result.content[0].text).toContain("ckan_find_portals");
+  });
+
+  it("a 500 on status_show is not probed", async () => {
+    vi.mocked(axios.get).mockImplementation(async (url: string) => {
+      if (String(url).endsWith("/status_show")) throw { response: { status: 500, data: {} } };
+      return { data: { success: true, result: { count: 1, results: [] } } };
+    });
+
+    const result = await callStatus("https://example.org/data");
+
+    expect(result.isError).toBe(true);
+    expect(vi.mocked(axios.get).mock.calls.some(([u]) => String(u).endsWith("/package_search"))).toBe(false);
+  });
+});
