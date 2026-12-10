@@ -101,6 +101,17 @@ describe("ckan_status_show when only status_show is blocked (#628)", () => {
     expect(search?.[1]?.params).toMatchObject({ rows: 0 });
   });
 
+  it("caps the text like every other answer", async () => {
+    vi.mocked(axios.get).mockImplementation(byAction(403, true) as any);
+
+    const result = await callStatus(`https://example.org/${"a".repeat(60000)}`);
+    const text = result.content[0].text;
+
+    expect(result.isError).toBeFalsy();
+    expect(text).toContain("[Response truncated at 50000 characters]");
+    expect(text.length).toBeLessThan(50100);
+  });
+
   it("search failing too keeps the not-CKAN message", async () => {
     vi.mocked(axios.get).mockImplementation(byAction(403, false) as any);
 

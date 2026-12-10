@@ -107,7 +107,7 @@ Typical workflow: ckan_status_show (verify server is up) → ckan_package_search
             const probe = await makeCkanRequest<any>(params.server_url, 'package_search', { rows: 0 });
             if (typeof probe?.count === 'number') {
               return {
-                content: [{ type: "text", text: addDemoFooter(formatStatusBlockedMarkdown(params.server_url, probe.count, error.message)) }],
+                content: [{ type: "text", text: truncateText(addDemoFooter(formatStatusBlockedMarkdown(params.server_url, probe.count, error.message))) }],
                 structuredContent: cappedStructured({ status_show_available: false, status_show_error: error.message, package_count: probe.count })
               };
             }
