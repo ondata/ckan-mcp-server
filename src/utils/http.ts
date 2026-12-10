@@ -307,6 +307,10 @@ export function formatCkanError(error: unknown, _toolName: string): string {
       hint = noSqlEndpoint;
     } else if (action.startsWith('datastore_search')) {
       hint = '→ Get a valid resource_id first: call `ckan_package_show` on a dataset, then pick a resource where `datastore_active` is true.';
+    } else if (action === 'package_search') {
+      // A catalogue search, not a lookup by ID: a 404 means the endpoint wasn't found at
+      // this address, not that a dataset is missing (and not proof the portal isn't CKAN).
+      hint = '→ The CKAN search endpoint was not found at this address. Check `server_url` against the portal\'s API documentation. The CKAN API may be under a different path, or the portal may use another platform.';
     } else if (action === 'package_show') {
       hint = '→ Use `ckan_package_search` to find a valid dataset name or ID.';
     } else if (action === 'organization_show') {
