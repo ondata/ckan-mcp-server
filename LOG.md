@@ -2,7 +2,11 @@
 
 ## 2026-12-10
 
-### Standard status phrases in error messages (PR #633, merged `7c327d3`, not released)
+### v0.4.150
+
+Released the same day as #633, v0.4.148 and v0.4.149, by explicit decision (third exception to the release cadence rule on 2026-12-10). What changes for a caller: when a portal, SPARQL endpoint, the MQA API or datashades.info answers an HTTP error, the message names the standard phrase for the status instead of the server's own text (#633); CKAN's and the SPARQL endpoint's reasons are unchanged. Gate: tests 845 passed, smoke 18/18.
+
+### Standard status phrases in error messages (PR #633, merged `7c327d3`)
 
 When a portal, SPARQL endpoint, the MQA API or datashades.info answers a non-2xx status, the error names the standard phrase for that status (`httpStatusPhrase` in `src/utils/http.ts`) instead of the one the server sent; an unassigned status reads "Unknown error". CKAN's own error reason and the SPARQL endpoint's reason are unchanged. Checked: 8 new tests (red before), 845 passed; Node HTTP and `wrangler dev` on www.istat.it (404), dati.gov.it (missing dataset and a normal search) and Wikidata (400).
 
