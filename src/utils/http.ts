@@ -185,6 +185,29 @@ export class CkanApiError extends Error {
   }
 }
 
+/**
+ * A 200 answer that is not a CKAN envelope (no `success` field): an HTML page, a WAF
+ * challenge, a site's catch-all route. Usually a wrong `server_url`, not an unsupported
+ * action (dati.comune.messina.it answers a SafeLine page on any wrong path).
+ */
+export class CkanNotApiError extends CkanApiError {
+  constructor(message: string, action: string, serverUrl?: string) {
+    super(message, undefined, action, serverUrl);
+    this.name = 'CkanNotApiError';
+  }
+}
+
+/**
+ * What kind of answer a body is when it is not a CKAN envelope, or null when it is one.
+ * Names only the kind, never the content (GHSA-6f9w).
+ */
+export function describeNonCkanBody(body: unknown): string | null {
+  if (body !== null && typeof body === 'object' && 'success' in body) return null;
+  if (body === null || body === undefined || body === '') return 'an empty answer';
+  if (typeof body === 'string') return /^\s*</.test(body) ? 'an HTML page' : 'a non-JSON answer';
+  return 'JSON that is not a CKAN response';
+}
+
 const MAX_CKAN_REASON_LENGTH = 300;
 /** Error bodies larger than this are not read: a CKAN error is a few hundred bytes. */
 const MAX_ERROR_BODY_BYTES = 64 * 1024;
@@ -302,7 +325,9 @@ export function formatCkanError(error: unknown, _toolName: string): string {
   const actionUnknown = error.ckanReason === `Action name not known: ${action}`;
 
   let hint = '';
-  if (status === 404) {
+  if (error instanceof CkanNotApiError) {
+    hint = '→ Check `server_url` against the portal\'s API documentation. The CKAN API may be under a different path, or the portal may use another platform or block automated clients.';
+  } else if (status === 404) {
     if (action === 'datastore_search_sql') {
       hint = noSqlEndpoint;
     } else if (action.startsWith('datastore_search')) {
@@ -663,6 +688,14 @@ export async function makeCkanRequest<T>(
           process.stderr.write(`[ckan] success=false action=${action}${detail}\n`);
         }
       } catch { /* ignore logging failures */ }
+      const notCkan = describeNonCkanBody(decodedData);
+      if (notCkan) {
+        throw new CkanNotApiError(
+          `The address answered with ${notCkan}, not a CKAN API response, for action "${action}".`,
+          action,
+          serverUrl
+        );
+      }
       throw new CkanApiError(
         `CKAN API returned success=false for action "${action}".`,
         undefined,

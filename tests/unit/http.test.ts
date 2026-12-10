@@ -3,7 +3,7 @@ import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 import type { AddressInfo } from 'node:net';
 import axios from 'axios';
 import type { AxiosRequestConfig } from 'axios';
-import { makeCkanRequest, validateServerUrl, CkanApiError, CkanTransportError, SsrfGuardError, formatCkanError, isBlockedIp, createSsrfSafeLookup, assertHttpAllowlistConfigured, assertHostnameResolvesSafe, getSafeDispatcher, __setDnsResolverForTests, isAnubisChallenge } from '../../src/utils/http';
+import { makeCkanRequest, validateServerUrl, CkanApiError, CkanNotApiError, describeNonCkanBody, CkanTransportError, SsrfGuardError, formatCkanError, isBlockedIp, createSsrfSafeLookup, assertHttpAllowlistConfigured, assertHostnameResolvesSafe, getSafeDispatcher, __setDnsResolverForTests, isAnubisChallenge } from '../../src/utils/http';
 import { __resetCacheForTests } from '../../src/utils/cache';
 import { summarizeToolError } from '../../src/utils/error-telemetry.js';
 import { getRateLimiter, __resetRateLimiterForTests } from '../../src/utils/rate-limiter';
@@ -680,12 +680,12 @@ describe('makeCkanRequest', () => {
       expect(axios.get).toHaveBeenCalledTimes(1);
     });
 
-    it('retries only once: a second challenge fails as success=false', async () => {
+    it('retries only once: a second challenge fails as a non-CKAN HTML page', async () => {
       vi.mocked(axios.get).mockResolvedValue({ data: challengePage });
 
       await expect(
         makeCkanRequest('https://www.dati.gov.it/opendata', 'status_show', {}, { cache: false, rateLimit: false })
-      ).rejects.toThrow('CKAN API returned success=false');
+      ).rejects.toThrow('The address answered with an HTML page, not a CKAN API response');
       expect(axios.get).toHaveBeenCalledTimes(2);
     });
 
@@ -768,6 +768,59 @@ describe('makeCkanRequest', () => {
     }
     expect(caught).toBeInstanceOf(Error);
     expect((caught as Error).message).not.toContain('SECRET_INTERNAL_DETAIL');
+  });
+
+  describe('200 answer that is not a CKAN envelope (#624)', () => {
+    const wafPage = '<!DOCTYPE html><html><head><title id="slg-title"></title></head><body>SECRET_WAF_DETAIL</body></html>';
+
+    it('an HTML page throws CkanNotApiError naming only the kind of answer', async () => {
+      vi.mocked(axios.get).mockResolvedValue({ data: wafPage });
+      let caught: unknown;
+      try {
+        await makeCkanRequest('https://example.org/wrong', 'package_search', {}, { cache: false, rateLimit: false });
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught).toBeInstanceOf(CkanNotApiError);
+      expect((caught as Error).message).toBe('The address answered with an HTML page, not a CKAN API response, for action "package_search".');
+      // GHSA-6f9w: the body never reaches the caller
+      expect((caught as Error).message).not.toContain('SECRET_WAF_DETAIL');
+    });
+
+    it('a real CKAN success=false is not mistaken for a non-CKAN answer', async () => {
+      vi.mocked(axios.get).mockResolvedValue({ data: { success: false, error: { message: 'x' } } });
+      const err = await makeCkanRequest('https://example.org', 'package_search', {}, { cache: false, rateLimit: false }).catch((e) => e);
+      expect(err).toBeInstanceOf(CkanApiError);
+      expect(err).not.toBeInstanceOf(CkanNotApiError);
+      expect(err.message).toBe('CKAN API returned success=false for action "package_search".');
+    });
+
+    it('describeNonCkanBody names the kind of answer', () => {
+      expect(describeNonCkanBody({ success: true, result: 1 })).toBeNull();
+      expect(describeNonCkanBody({ success: false })).toBeNull();
+      expect(describeNonCkanBody(wafPage)).toBe('an HTML page');
+      expect(describeNonCkanBody('  \n<html>')).toBe('an HTML page');
+      expect(describeNonCkanBody('plain text')).toBe('a non-JSON answer');
+      expect(describeNonCkanBody({ data: [] })).toBe('JSON that is not a CKAN response');
+      expect(describeNonCkanBody([])).toBe('JSON that is not a CKAN response');
+      expect(describeNonCkanBody('')).toBe('an empty answer');
+      expect(describeNonCkanBody(null)).toBe('an empty answer');
+    });
+
+    it('formatCkanError points at server_url, not at an unsupported action', () => {
+      const err = new CkanNotApiError('The address answered with an HTML page, not a CKAN API response, for action "package_search".', 'package_search', 'https://example.org/wrong');
+      const result = formatCkanError(err, 'ckan_package_search');
+      expect(result.startsWith('The address answered with an HTML page')).toBe(true);
+      expect(result).toContain('`server_url`');
+      expect(result).toContain('block automated clients');
+      expect(result).not.toContain('may not support this action');
+    });
+
+    it('a migrated portal keeps its notice', () => {
+      const err = new CkanNotApiError('The address answered with an HTML page, not a CKAN API response, for action "package_search".', 'package_search', 'https://catalog.data.gov');
+      const result = formatCkanError(err, 'ckan_package_search');
+      expect(result).not.toContain('`server_url` against');
+    });
   });
 
   it('decodes gzip-compressed buffer payload', async () => {
