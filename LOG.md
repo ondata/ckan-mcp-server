@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### v0.4.148
+
+Released the same day as #622, #623 and #625, by explicit decision (exception to the release cadence rule; #617 had waited since 2026-11-26). What changes for a caller: a `server_url` ending in `/api/3/action`, `/api/3` or `/api` now works instead of answering 404 (#617); a wrong address gets a hint to check `server_url`, both when it answers 404 to `package_search` (#623) and when it answers 200 with something that is not CKAN, such as an HTML or WAF page (#625, replaces the generic "success=false"); on the full-text row limit (open.canada.ca) SQL `ILIKE` is offered only if the portal exposes it (#622). Gate: tests 821 passed, smoke 18/18.
+
 ### Non-CKAN 200 answers (issue #624, PR #625, merged `f6df426`, not released)
 
 A 200 answer without the CKAN `success` field (HTML page, WAF challenge, non-JSON, other JSON, empty) no longer reports "CKAN API returned success=false". New `CkanNotApiError` in `makeCkanRequest` names only the kind of answer (`describeNonCkanBody`, never the body: GHSA-6f9w), and `formatCkanError` points at `server_url`, another platform or a block on automated clients. Real CKAN `success: false`, the Anubis retry and portal migration notices are unchanged; a second Anubis challenge now reads as an HTML page. Checked: tests 821 passed; live Node HTTP and `wrangler dev` on dati.comune.messina.it with a wrong path (SafeLine page) get the new hint, the right path and the www.istat.it 404 are unchanged. Error telemetry still classes it as `other`.
