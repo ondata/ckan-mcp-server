@@ -24,6 +24,7 @@ with the fix released to npm before publication.
 
 | Published | Advisory | CVE | Severity | Fixed in | Issue |
 |---|---|---|---|---|---|
+| 2026-12-10 | [GHSA-cgp2-8vrx-jghw](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-cgp2-8vrx-jghw) | not requested | Low | 0.4.150 | Upstream HTTP reason phrase reflected in tool error messages — incomplete fix of CVE-2026-73844 |
 | 2026-11-26 | [GHSA-3x8h-9fx2-x647](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-3x8h-9fx2-x647) | requested | Medium | 0.4.147 | `sparql_query` reads SPARQL responses with no size limit (DoS) |
 | 2026-11-26 | [GHSA-r5rr-xv9x-8mj8](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-r5rr-xv9x-8mj8) | requested | Medium | 0.4.147 | Unsanitized portal fields in Markdown tool output (indirect prompt injection) — incomplete fix of CVE-2026-76895 |
 | 2026-10-19 | [GHSA-w3gp-3hrh-v465](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-w3gp-3hrh-v465) | requested | Medium | 0.4.130 | Quadratic shrink loop in `truncateJson` blocks the event loop (DoS via oversized portal response) |
@@ -47,4 +48,5 @@ Versions 0.4.109 to 0.4.111 were never released (no tag, nothing on npm): the fi
 
 `GHSA-3x8h-9fx2-x647`, `GHSA-r5rr-xv9x-8mj8`, `GHSA-w3gp-3hrh-v465` and
 `GHSA-279h-fmcr-4rwv` have a CVE requested; GitHub had not assigned an ID at the
-time of writing. Every other published advisory carries one.
+time of writing. No CVE was requested for `GHSA-cgp2-8vrx-jghw` (Low). Every other
+published advisory carries one.

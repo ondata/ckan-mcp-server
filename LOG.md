@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### GHSA-cgp2-8vrx-jghw published
+
+Low, reported by bjornhagstrom: the HTTP reason phrase sent by an upstream server was reflected whole in tool error messages (incomplete fix of GHSA-6f9w). Fixed by #633 in 0.4.150; the reported proof of concept, run against the npm package, no longer reflects the phrase. No CVE requested. `SECURITY.md` updated.
+
 ### v0.4.150
 
 Released the same day as #633, v0.4.148 and v0.4.149, by explicit decision (third exception to the release cadence rule on 2026-12-10). What changes for a caller: when a portal, SPARQL endpoint, the MQA API or datashades.info answers an HTTP error, the message names the standard phrase for the status instead of the server's own text (#633); CKAN's and the SPARQL endpoint's reasons are unchanged. Gate: tests 845 passed, smoke 18/18. Live: npm `latest` 0.4.150 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.150 (version `a7ae4d5a`), MCP Registry `isLatest` 0.4.150. Checked on the production Worker: www.istat.it 404 and Wikidata 400 with the standard phrase, dati.gov.it search normal.
