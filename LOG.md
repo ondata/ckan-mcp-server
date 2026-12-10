@@ -1,5 +1,11 @@
 # LOG
 
+## 2026-12-10
+
+### Error hints: conditional SQL and `package_search` 404 (PRs #622 and #623, merged `0dc8ce9` and `17196f1`, not released)
+
+First contributions by brevitywithorion (AI-assisted, disclosed). #622 (fixes #614): on the full-text row limit (409, open.canada.ca) the hint leads with column-scoped `q`, `limit: 0` and `filters`, and offers SQL `ILIKE` only "if the portal exposes `ckan_datastore_search_sql`" (open.canada.ca answers "Action name not known"). #623 (fixes #615): a 404 on `package_search` now says the CKAN search endpoint was not found at this address and to check `server_url`; it applies to every tool calling that action. Checked both merged together: tests 816 passed, live Node HTTP on open.canada.ca (409 hint) and www.istat.it (404 hint, markdown and JSON, also `ckan_find_relevant_datasets`). The 404 hint only shows on hosts outside `src/portals.json`, since registered hosts are remapped to their API URL. Not covered: a host answering 200 with a non-CKAN page (e.g. dati.comune.messina.it with a wrong path) still gets the generic "success=false" hint.
+
 ## 2026-11-26
 
 ### `server_url` with the API path (PR #617, merged `fead8c9`, not released)
