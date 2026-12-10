@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { truncateText, cappedStructured, addDemoFooter, jsonToolResult, formatError, sanitizeInline, markdownLink } from "../utils/formatting.js";
 import { ResponseFormat, ResponseFormatSchema } from "../types.js";
-import { formatCkanError, safeFetch } from "../utils/http.js";
+import { formatCkanError, safeFetch, httpStatusPhrase } from "../utils/http.js";
 import { getCache, getCacheConfig } from "../utils/cache.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -57,7 +57,7 @@ async function refreshPortals(): Promise<DatashadesPortal[]> {
     signal: AbortSignal.timeout(15000)
   }, { httpsOnly: true });
   if (!resp.ok) {
-    throw new Error(`datashades.info returned ${resp.status} ${resp.statusText}`);
+    throw new Error(`datashades.info returned ${resp.status} ${httpStatusPhrase(resp.status)}`);
   }
   const data = await resp.json() as { portals: DatashadesPortal[] };
   // A 200 without a usable list (maintenance page, partial body) must not overwrite
