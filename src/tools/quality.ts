@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema } from "../types.js";
-import { makeCkanRequest, formatCkanError, safeFetch } from "../utils/http.js";
+import { makeCkanRequest, formatCkanError, safeFetch, httpStatusPhrase } from "../utils/http.js";
 import { truncateText, truncateJson, formatError, addDemoFooter } from "../utils/formatting.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -578,7 +578,7 @@ async function fetchMetricsGraph(metricsUrl: string): Promise<unknown> {
   try {
     const response = await fetchMqa(metricsUrl);
     if (!response.ok) {
-      throw new Error(`${response.status} ${response.statusText}`);
+      throw new Error(`${response.status} ${httpStatusPhrase(response.status)}`);
     }
     try {
       return await response.json();
@@ -738,7 +738,7 @@ export async function getMqaQuality(
       continue;
     }
     if (!response.ok) {
-      throw new Error(`MQA API error: ${response.status} ${response.statusText}`);
+      throw new Error(`MQA API error: ${response.status} ${httpStatusPhrase(response.status)}`);
     }
 
     const payload = await response.json() as { result?: { results?: unknown[] } };

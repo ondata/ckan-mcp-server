@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ResponseFormatSchema, ResponseFormat } from "../types.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getSparqlConfig } from "../utils/portal-config.js";
-import { validateServerUrl, assertHostnameResolvesSafe, safeFetch } from "../utils/http.js";
+import { validateServerUrl, assertHostnameResolvesSafe, safeFetch, httpStatusPhrase } from "../utils/http.js";
 import { truncateText, formatError, jsonToolResult, sanitizeInline } from "../utils/formatting.js";
 
 const DEFAULT_LIMIT = 25;
@@ -113,7 +113,7 @@ export async function querySparqlEndpoint(endpointUrl: string, query: string): P
     if (!response.ok) {
       const reason = await readErrorReason(response, controller.signal);
       throw new Error(
-        `SPARQL endpoint error (${response.status}): ${response.statusText}${reason ? `: ${reason}` : ""}`
+        `SPARQL endpoint error (${response.status}): ${httpStatusPhrase(response.status)}${reason ? `: ${reason}` : ""}`
       );
     }
 

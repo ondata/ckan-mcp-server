@@ -264,8 +264,59 @@ export function extractCkanErrorMessage(body: unknown): string | null {
   return `${text.slice(0, MAX_CKAN_REASON_LENGTH)}… [${text.length - MAX_CKAN_REASON_LENGTH} more characters from the portal omitted]`;
 }
 
+/** Standard phrases for the statuses a portal or endpoint can answer with (RFC 9110, RFC 6585, RFC 7725). */
+const HTTP_STATUS_PHRASES: Record<number, string> = {
+  300: 'Multiple Choices',
+  301: 'Moved Permanently',
+  302: 'Found',
+  303: 'See Other',
+  304: 'Not Modified',
+  307: 'Temporary Redirect',
+  308: 'Permanent Redirect',
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  402: 'Payment Required',
+  403: 'Forbidden',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  406: 'Not Acceptable',
+  407: 'Proxy Authentication Required',
+  408: 'Request Timeout',
+  409: 'Conflict',
+  410: 'Gone',
+  411: 'Length Required',
+  412: 'Precondition Failed',
+  413: 'Content Too Large',
+  414: 'URI Too Long',
+  415: 'Unsupported Media Type',
+  416: 'Range Not Satisfiable',
+  417: 'Expectation Failed',
+  421: 'Misdirected Request',
+  422: 'Unprocessable Content',
+  426: 'Upgrade Required',
+  428: 'Precondition Required',
+  429: 'Too Many Requests',
+  431: 'Request Header Fields Too Large',
+  451: 'Unavailable For Legal Reasons',
+  500: 'Internal Server Error',
+  501: 'Not Implemented',
+  502: 'Bad Gateway',
+  503: 'Service Unavailable',
+  504: 'Gateway Timeout',
+  505: 'HTTP Version Not Supported',
+  511: 'Network Authentication Required',
+};
+
+/**
+ * The standard phrase for a status, for error messages. `statusText` is never quoted: over
+ * HTTP/1.1 it is free text of any length, chosen by the server that answers.
+ */
+export function httpStatusPhrase(status: number): string {
+  return HTTP_STATUS_PHRASES[status] ?? 'Unknown error';
+}
+
 /** Build the error for a non-2xx answer, quoting CKAN's own reason when it gave one. */
-function httpError(status: number, statusText: string, body: unknown, action: string, serverUrl: string): CkanApiError | CkanTransportError {
+function httpError(status: number, body: unknown, action: string, serverUrl: string): CkanApiError | CkanTransportError {
   // Cloudflare answers these itself when it cannot reach the origin, so `fetch` does not
   // throw and the status text is empty or "<none>" (#560). The portal was never reached.
   if ((status >= 520 && status <= 527) || status === 530) {
@@ -275,7 +326,7 @@ function httpError(status: number, statusText: string, body: unknown, action: st
   // the fact is kept and the name is ours: an arbitrary body is never reflected (GHSA-6f9w).
   const reason = extractCkanErrorMessage(body)
     ?? (typeof body === 'string' && body.endsWith(`Action name not known: ${action}`) ? `Action name not known: ${action}` : undefined);
-  return new CkanApiError(`CKAN API error (${status}): ${reason ?? (statusText || 'Unknown error')}`, status, action, serverUrl, reason);
+  return new CkanApiError(`CKAN API error (${status}): ${reason ?? httpStatusPhrase(status)}`, status, action, serverUrl, reason);
 }
 
 /**
@@ -641,9 +692,9 @@ export async function makeCkanRequest<T>(
               const text = await readBoundedText(response, MAX_ERROR_BODY_BYTES);
               try {
                 if (text !== null) body = JSON.parse(text);
-              } catch { /* not JSON: fall back to the status text */ }
+              } catch { /* not JSON: fall back to the status phrase */ }
             }
-            throw httpError(response.status, response.statusText, body, action, serverUrl);
+            throw httpError(response.status, body, action, serverUrl);
           }
 
           const declaredLength = Number(response.headers.get("content-length"));
@@ -741,12 +792,12 @@ export async function makeCkanRequest<T>(
       if (axiosError.response) {
         // With `responseType: "arraybuffer"` the error body is bytes, possibly compressed:
         // read as an object it never had an `error`, and every 4xx said "Unknown error".
-        const { status, statusText, data, headers } = axiosError.response;
+        const { status, data, headers } = axiosError.response;
         let body: unknown = null;
         try {
           body = await decodePossiblyCompressed(data, headers as Record<string, unknown>, MAX_DECOMPRESSED_BYTES);
-        } catch { /* undecodable body: fall back to the status text */ }
-        throw httpError(status, statusText, body, action, serverUrl);
+        } catch { /* undecodable body: fall back to the status phrase */ }
+        throw httpError(status, body, action, serverUrl);
       } else if (axiosError.code === 'ECONNABORTED') {
         throw new CkanTransportError(`Request timeout connecting to ${serverUrl}`, serverUrl);
       } else if (axiosError.code === 'ENOTFOUND') {

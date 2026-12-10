@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### Standard status phrases in error messages (not released)
+
+When a portal, SPARQL endpoint, the MQA API or datashades.info answers a non-2xx status, the error names the standard phrase for that status (`httpStatusPhrase` in `src/utils/http.ts`) instead of the one the server sent; an unassigned status reads "Unknown error". CKAN's own error reason and the SPARQL endpoint's reason are unchanged. Checked: 8 new tests (red before), 845 passed; Node HTTP and `wrangler dev` on www.istat.it (404), dati.gov.it (missing dataset and a normal search) and Wikidata (400).
+
 ### README: `.dxt` install and update note
 
 The README had no section on the Claude Desktop extension file, though `openspec/specs/dxt-packaging` requires one. Added under Claude Desktop: download from the latest release, double-click; the extension runs the bundled server (`manifest.json`: `${__dirname}/server/index.js`), so it never updates itself, and versions before 0.4.147 are covered by published advisories. Prompted by the advisory review: for the 11 advisories still outside GitHub's database, a `.dxt` user gets no alert from anywhere.
