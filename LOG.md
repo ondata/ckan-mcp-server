@@ -4,7 +4,7 @@
 
 ### v0.4.149
 
-Released the same day as #629 and #630 and as v0.4.148, by explicit decision (second exception to the release cadence rule on 2026-12-10). What changes for a caller: when a portal refuses a SQL function in `ckan_datastore_search_sql`, the hint names its rewrite (`FILTER` → `COUNT(CASE WHEN ...)`, `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`) and asks to test one query before a batch (#629); `ckan_status_show` reports a portal online, with its dataset count, when only `status_show` is blocked, as on data.gov.uk (#630). Gate: tests 837 passed, smoke 18/18.
+Released the same day as #629 and #630 and as v0.4.148, by explicit decision (second exception to the release cadence rule on 2026-12-10). What changes for a caller: when a portal refuses a SQL function in `ckan_datastore_search_sql`, the hint names its rewrite (`FILTER` → `COUNT(CASE WHEN ...)`, `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`) and asks to test one query before a batch (#629); `ckan_status_show` reports a portal online, with its dataset count, when only `status_show` is blocked, as on data.gov.uk (#630). Gate: tests 837 passed, smoke 18/18. Live: npm `latest` 0.4.149 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.149 (version `178c92ca`), MCP Registry `isLatest` 0.4.149. Checked on the production Worker: Montréal `FILTER` refused with the `COUNT(CASE WHEN ...)` rewrite, which returns 16,966 (#629); data.gov.uk online with 61,365 datasets, dati.gov.it normal status (#630).
 
 ### `ckan_status_show` when only `status_show` is blocked (issue #628, PR #630, merged `294145e`, not released)
 
