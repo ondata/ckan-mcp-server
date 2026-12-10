@@ -1473,6 +1473,41 @@ describe('formatCkanError', () => {
     }
   });
 
+  describe('403 on datastore_search_sql names the rewrite of the refused function (#627)', () => {
+    const refusedBy = (fn: string) => new CkanApiError(
+      `CKAN API error (403): Accès non autorisé: Not authorized to call function ${fn}`, 403, 'datastore_search_sql',
+      'https://donnees.montreal.ca', `Accès non autorisé: Not authorized to call function ${fn}`
+    );
+    const cases: [string, string][] = [
+      // COUNT, not SUM: on no rows SUM gives NULL and COUNT gives 0 (checked on Montréal)
+      ['FILTER', 'COUNT(CASE WHEN cond THEN 1 END)'],
+      ['nullif', 'CASE WHEN a = b THEN NULL ELSE a END'],
+      ['COALESCE', 'CASE WHEN a IS NULL THEN b ELSE a END'],
+      ['CAST', 'x::float'],
+      ['trim', 'btrim(x)'],
+      ['extract', "date_part('year', d)"],
+    ];
+    it.each(cases)('%s', (fn, rewrite) => {
+      const hint = formatCkanError(refusedBy(fn), 'ckan_datastore_search_sql');
+      expect(hint).toContain('not permitted on this portal');
+      expect(hint).toContain(rewrite);
+      expect(hint).toContain('Test one query before sending several');
+      expect(summarizeToolError(hint).error_kind).toBe('upstream_http');
+    });
+
+    it.each(['pg_catalog', 'constructor', '__proto__', 'toString'])('an unknown function (%s) keeps the generic advice with the CAST rewrite', (fn) => {
+      const hint = formatCkanError(refusedBy(fn), 'ckan_datastore_search_sql');
+      expect(hint).toContain('Rewrite the query without it');
+      expect(hint).toContain('"col"::float');
+      expect(hint).toContain('Test one query before sending several');
+    });
+
+    it('no rewrite for a 403 on another action', () => {
+      const err = new CkanApiError('CKAN API error (403): x', 403, 'datastore_search', undefined, 'Not authorized to call function trim');
+      expect(formatCkanError(err, 'ckan_datastore_search')).not.toContain('btrim');
+    });
+  });
+
   it('Workers: a CKAN error body reaches the message instead of the status text', async () => {
     const body = { success: false, error: { __type: 'Authorization Error', message: 'Not authorized to call function NULLIF' } };
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: 403, statusText: 'Forbidden' })));
@@ -1484,8 +1519,8 @@ describe('formatCkanError', () => {
       expect(err).toBeInstanceOf(CkanApiError);
       expect(err.message).toBe('CKAN API error (403): Not authorized to call function NULLIF');
       expect(formatCkanError(err, 'ckan_datastore_search_sql')).toContain('not permitted on this portal');
-      // CAST is the function agents hit most (telemetry 2026-11-10); `::` is not a call.
-      expect(formatCkanError(err, 'ckan_datastore_search_sql')).toContain('"col"::float');
+      // NULLIF gets its own rewrite (#627)
+      expect(formatCkanError(err, 'ckan_datastore_search_sql')).toContain('CASE WHEN a = b THEN NULL ELSE a END');
       // The telemetry classifies on the whole text: the hint must not read as `not_allowed`.
       expect(summarizeToolError(formatCkanError(err, 'ckan_datastore_search_sql')).error_kind).toBe('upstream_http');
     } finally {
