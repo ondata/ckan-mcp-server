@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### README: `.dxt` install and update note
+
+The README had no section on the Claude Desktop extension file, though `openspec/specs/dxt-packaging` requires one. Added under Claude Desktop: download from the latest release, double-click; the extension runs the bundled server (`manifest.json`: `${__dirname}/server/index.js`), so it never updates itself, and versions before 0.4.147 are covered by published advisories. Prompted by the advisory review: for the 11 advisories still outside GitHub's database, a `.dxt` user gets no alert from anywhere.
+
 ### Advisories pointing at unreleased versions
 
 agent-audit-kit PR #1316 (a security scanner adding a rule for CVE-2026-76812) noted that GHSA-vmrr-v4xp-42cx gives 0.4.110 as patched, a version never published. Checked all 18 published advisories against npm: 8 of those published on 2026-07-09 gave 0.4.109, 0.4.110 or 0.4.111, none of which exists (no tag, nothing on npm; 0.4.108 is followed by 0.4.112). Patched via the API to `< 0.4.112` / `0.4.112`: GHSA-vmrr, 38f8, q5gv, 3369, c499, v3j5, 83x6, 78x9. GitHub's reviewers had already set 0.4.112 for 83x6 and 78x9 in the global database; the other six are still in the review queue. Severity, CVE and state unchanged; all 18 now give a version that exists on npm. `SECURITY.md` updated to match, with a note on the gap.

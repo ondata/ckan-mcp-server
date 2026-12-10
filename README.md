@@ -103,6 +103,13 @@ All examples below work with **both** the local installation and the hosted endp
 
 > For a detailed walkthrough with screenshots, see the [full Claude guide](https://github.com/ondata/ckan-mcp-server/blob/main/docs/guide/claude/claude_web.md).
 
+**Using the extension file (`.dxt`):**
+
+1. Download `ckan-mcp-server.dxt` from the [latest release](https://github.com/ondata/ckan-mcp-server/releases/latest)
+2. Double-click it to install it in Claude Desktop
+
+The extension runs the server bundled in the file, so it stays on the version you installed and does not update itself: to update, install the `.dxt` of the latest release again. Versions before 0.4.147 are affected by published [security advisories](https://github.com/ondata/ckan-mcp-server/security/advisories), so if you installed an older `.dxt`, replace it.
+
 **Using the hosted endpoint (no install) — via config file:**
 
 Configuration file location:
