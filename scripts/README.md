@@ -152,4 +152,4 @@ It lists three things for the window:
 - **Issues and PRs** created in the window that mention the project, bots excluded.
 - **Forks** created in the window, with the commits on their default branch that are not in `main`.
 
-Code search sees only default branches of public repositories and skips forks: private use and work on other branches stay invisible.
+Code search sees only default branches of public repositories and skips forks: private use and work on other branches stay invisible. Each search fetches up to GitHub's 1,000-result cap. A failed request, or a search that reaches the cap, is listed under "Incomplete" at the end of the report and the script exits 1, so a rate limit never reads as "no activity".

@@ -4,7 +4,7 @@
 
 ### Weekly GitHub usage report (`scripts/github_usage.sh`)
 
-New script: code changed in the last N days (default 7) that contains strings only this project has (npm package, MCP Registry name, Worker URL, User-Agent `CKAN-MCP-Server/1.0`, `escapeForTextWrapping`), issues and PRs mentioning it, new forks with their own commits. Vulnerability databases citing the advisories are counted, not listed. First run (2026-12-03 to 2026-12-10): openTdataCH/swiss-transport-mcp#10 asks to port the DataStore tools from this server; two forks with no own commits; no copies of the source found.
+New script: code changed in the last N days (default 7) that contains strings only this project has (npm package, MCP Registry name, Worker URL, User-Agent `CKAN-MCP-Server/1.0`, `escapeForTextWrapping`), issues and PRs mentioning it, new forks with their own commits. Vulnerability databases citing the advisories are counted, not listed; failed or capped searches are listed under "Incomplete" and the script exits 1. Greptile review: PRs were missing without `--include-prs`, and the old 100-result limit cut the package search (155 hits). First run (2026-12-03 to 2026-12-10): openTdataCH/swiss-transport-mcp#10 asks to port the DataStore tools from this server; nt-neil/shentu#418 is an MCP benchmark PR; two forks with no own commits; no copies of the source found.
 
 ### v0.4.149
 
