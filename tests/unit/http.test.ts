@@ -1479,7 +1479,8 @@ describe('formatCkanError', () => {
       'https://donnees.montreal.ca', `Accès non autorisé: Not authorized to call function ${fn}`
     );
     const cases: [string, string][] = [
-      ['FILTER', 'SUM(CASE WHEN cond THEN 1 ELSE 0 END)'],
+      // COUNT, not SUM: on no rows SUM gives NULL and COUNT gives 0 (checked on Montréal)
+      ['FILTER', 'COUNT(CASE WHEN cond THEN 1 END)'],
       ['nullif', 'CASE WHEN a = b THEN NULL ELSE a END'],
       ['COALESCE', 'CASE WHEN a IS NULL THEN b ELSE a END'],
       ['CAST', 'x::float'],
@@ -1494,8 +1495,8 @@ describe('formatCkanError', () => {
       expect(summarizeToolError(hint).error_kind).toBe('upstream_http');
     });
 
-    it('an unknown function keeps the generic advice with the CAST rewrite', () => {
-      const hint = formatCkanError(refusedBy('pg_catalog'), 'ckan_datastore_search_sql');
+    it.each(['pg_catalog', 'constructor', '__proto__', 'toString'])('an unknown function (%s) keeps the generic advice with the CAST rewrite', (fn) => {
+      const hint = formatCkanError(refusedBy(fn), 'ckan_datastore_search_sql');
       expect(hint).toContain('Rewrite the query without it');
       expect(hint).toContain('"col"::float');
       expect(hint).toContain('Test one query before sending several');

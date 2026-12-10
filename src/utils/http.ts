@@ -216,7 +216,7 @@ export function describeNonCkanBody(body: unknown): string | null {
  * `FILTER` is a clause, but CKAN names it as a function.
  */
 const SQL_FUNCTION_REWRITES: Record<string, string> = {
-  filter: 'Instead of `COUNT(*) FILTER (WHERE cond)` write `SUM(CASE WHEN cond THEN 1 ELSE 0 END)`.',
+  filter: 'Instead of `COUNT(*) FILTER (WHERE cond)` write `COUNT(CASE WHEN cond THEN 1 END)`.',
   nullif: 'Instead of `NULLIF(a, b)` write `CASE WHEN a = b THEN NULL ELSE a END`.',
   coalesce: 'Instead of `COALESCE(a, b)` write `CASE WHEN a IS NULL THEN b ELSE a END`.',
   cast: 'Instead of `CAST(x AS float)` write `x::float`: the `::` operator is not a function call.',
@@ -377,7 +377,8 @@ export function formatCkanError(error: unknown, _toolName: string): string {
     } else if (action === 'datastore_search_sql') {
       // CKAN allows a fixed list of SQL functions and no system tables.
       const refused = /call function (\w+)/i.exec(error.ckanReason)?.[1]?.toLowerCase();
-      const rewrite = refused ? SQL_FUNCTION_REWRITES[refused] : undefined;
+      // Own keys only: a name such as `constructor` would read an inherited property.
+      const rewrite = refused && Object.hasOwn(SQL_FUNCTION_REWRITES, refused) ? SQL_FUNCTION_REWRITES[refused] : undefined;
       hint = '→ This SQL uses something not permitted on this portal (CKAN accepts a limited list of functions and no system tables such as information_schema). ' +
         (rewrite
           ? `${rewrite} `

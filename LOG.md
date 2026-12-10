@@ -4,7 +4,7 @@
 
 ### Rewrite hints for refused SQL functions (issue #627)
 
-Worker telemetry: 70 `Not authorized to call function X` on `datastore_search_sql` since 2026-10-27 on 6 portals, often in parallel batches (24 `trim` in 4 s on Montréal). The 403 hint now names the rewrite for the function in the error: `FILTER` → `SUM(CASE WHEN ...)`, `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`, each checked live on donnees.montreal.ca (refused, rewrite runs), and asks to test one query before a batch. Unknown functions keep the generic advice. Checked: tests 829 passed; Node HTTP and `wrangler dev` on Montréal.
+Worker telemetry: 70 `Not authorized to call function X` on `datastore_search_sql` since 2026-10-27 on 6 portals, often in parallel batches (24 `trim` in 4 s on Montréal). The 403 hint now names the rewrite for the function in the error: `FILTER` → `COUNT(CASE WHEN ... THEN 1 END)` (not `SUM`, which gives NULL on no rows), `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`, each checked live on donnees.montreal.ca (refused, rewrite runs), and asks to test one query before a batch. Unknown functions keep the generic advice. Checked: tests 829 passed; Node HTTP and `wrangler dev` on Montréal.
 
 ### v0.4.148
 
