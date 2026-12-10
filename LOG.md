@@ -2,13 +2,13 @@
 
 ## 2026-12-10
 
-### `ckan_status_show` when only `status_show` is blocked (issue #628)
+### `ckan_status_show` when only `status_show` is blocked (issue #628, PR #630, merged `294145e`, not released)
 
 data.gov.uk answers an nginx 403 to `status_show` alone while `package_search` works (61,365 datasets); the tool called it "offline or not a valid CKAN instance". On a 403 or 404 from `status_show` it now makes one `package_search` with `rows: 0`: if that answers, the portal is reported online with its dataset count and a note that the status endpoint is unavailable (not an error); if it fails too, the old message stays. Migration notices keep precedence; other statuses are not probed. Checked: tests 825 passed; Node HTTP and `wrangler dev` on data.gov.uk (online, 61,365), example.com (not CKAN, unchanged), dati.gov.it (normal status, unchanged).
 
-### Rewrite hints for refused SQL functions (issue #627)
+### Rewrite hints for refused SQL functions (issue #627, PR #629, merged `dbe5bc2`, not released)
 
-Worker telemetry: 70 `Not authorized to call function X` on `datastore_search_sql` since 2026-10-27 on 6 portals, often in parallel batches (24 `trim` in 4 s on Montréal). The 403 hint now names the rewrite for the function in the error: `FILTER` → `COUNT(CASE WHEN ... THEN 1 END)` (not `SUM`, which gives NULL on no rows), `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`, each checked live on donnees.montreal.ca (refused, rewrite runs), and asks to test one query before a batch. Unknown functions keep the generic advice. Checked: tests 829 passed; Node HTTP and `wrangler dev` on Montréal.
+Worker telemetry: 70 `Not authorized to call function X` on `datastore_search_sql` since 2026-10-27 on 6 portals, often in parallel batches (24 `trim` in 4 s on Montréal). The 403 hint now names the rewrite for the function in the error: `FILTER` → `COUNT(CASE WHEN ... THEN 1 END)` (not `SUM`, which gives NULL on no rows; Greptile finding), `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`, each checked live on donnees.montreal.ca (refused, rewrite runs), and asks to test one query before a batch. Unknown functions keep the generic advice. Checked: tests 829 passed; Node HTTP and `wrangler dev` on Montréal.
 
 ### v0.4.148
 
