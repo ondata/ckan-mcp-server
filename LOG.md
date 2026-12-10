@@ -2,7 +2,7 @@
 
 ## 2026-12-10
 
-### Non-CKAN 200 answers (issue #624)
+### Non-CKAN 200 answers (issue #624, PR #625, merged `f6df426`, not released)
 
 A 200 answer without the CKAN `success` field (HTML page, WAF challenge, non-JSON, other JSON, empty) no longer reports "CKAN API returned success=false". New `CkanNotApiError` in `makeCkanRequest` names only the kind of answer (`describeNonCkanBody`, never the body: GHSA-6f9w), and `formatCkanError` points at `server_url`, another platform or a block on automated clients. Real CKAN `success: false`, the Anubis retry and portal migration notices are unchanged; a second Anubis challenge now reads as an HTML page. Checked: tests 821 passed; live Node HTTP and `wrangler dev` on dati.comune.messina.it with a wrong path (SafeLine page) get the new hint, the right path and the www.istat.it 404 are unchanged. Error telemetry still classes it as `other`.
 
