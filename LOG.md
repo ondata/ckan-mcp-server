@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### Advisories pointing at unreleased versions
+
+agent-audit-kit PR #1316 (a security scanner adding a rule for CVE-2026-76812) noted that GHSA-vmrr-v4xp-42cx gives 0.4.110 as patched, a version never published. Checked all 18 published advisories against npm: 8 of those published on 2026-07-09 gave 0.4.109, 0.4.110 or 0.4.111, none of which exists (no tag, nothing on npm; 0.4.108 is followed by 0.4.112). Patched via the API to `< 0.4.112` / `0.4.112`: GHSA-vmrr, 38f8, q5gv, 3369, c499, v3j5, 83x6, 78x9. GitHub's reviewers had already set 0.4.112 for 83x6 and 78x9 in the global database; the other six are still in the review queue. Severity, CVE and state unchanged; all 18 now give a version that exists on npm. `SECURITY.md` updated to match, with a note on the gap.
+
 ### Weekly GitHub usage report (`scripts/github_usage.sh`)
 
 New script: code changed in the last N days (default 7) that contains strings only this project has (npm package, MCP Registry name, Worker URL, User-Agent `CKAN-MCP-Server/1.0`, `escapeForTextWrapping`), issues and PRs mentioning it, new forks with their own commits. Vulnerability databases citing the advisories are counted, not listed; failed or capped searches are listed under "Incomplete" and the script exits 1. Greptile review: PRs were missing without `--include-prs`, and the old 100-result limit cut the package search (155 hits). First run (2026-12-03 to 2026-12-10): openTdataCH/swiss-transport-mcp#10 asks to port the DataStore tools from this server; nt-neil/shentu#418 is an MCP benchmark PR; two forks with no own commits; no copies of the source found.
