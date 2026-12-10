@@ -136,3 +136,20 @@ npm run build && npm run smoke
 
 `update-telemetry.yml` runs both scripts automatically twice a day (06:00 and 18:00 UTC).
 Requires the `CF_API_TOKEN` repository secret.
+
+## github_usage.sh
+
+Weekly look at who uses or copies the server on GitHub. Prints a Markdown report on stdout; needs an authenticated `gh` and `jq`, and takes about a minute (code search allows ~10 requests a minute).
+
+```bash
+scripts/github_usage.sh      # last 7 days
+scripts/github_usage.sh 30   # last 30 days
+```
+
+It lists three things for the window:
+
+- **Code**: files that changed in the window and contain a string only this project has. The npm package, the MCP Registry name and the Worker URL find client configs; the User-Agent `CKAN-MCP-Server/1.0` and the function name `escapeForTextWrapping` find copies of the source. Repositories or paths that look like vulnerability databases (they cite the package for its advisories) are counted, not listed.
+- **Issues and PRs** created in the window that mention the project, bots excluded.
+- **Forks** created in the window, with the commits on their default branch that are not in `main`.
+
+Code search sees only default branches of public repositories and skips forks: private use and work on other branches stay invisible. Each search fetches up to GitHub's 1,000-result cap. A failed request, or a search that reaches the cap, is listed under "Incomplete" at the end of the report and the script exits 1, so a rate limit never reads as "no activity".
