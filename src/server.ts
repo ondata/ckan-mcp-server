@@ -32,7 +32,7 @@ export function createServer(options: { instructions?: string } = {}): McpServer
   return new McpServer(
     {
       name: "ckan-mcp-server",
-      version: "0.4.149"
+      version: "0.4.150"
     },
     options.instructions ? { instructions: options.instructions } : undefined
   );
