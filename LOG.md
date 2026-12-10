@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### v0.4.149
+
+Released the same day as #629 and #630 and as v0.4.148, by explicit decision (second exception to the release cadence rule on 2026-12-10). What changes for a caller: when a portal refuses a SQL function in `ckan_datastore_search_sql`, the hint names its rewrite (`FILTER` → `COUNT(CASE WHEN ...)`, `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`) and asks to test one query before a batch (#629); `ckan_status_show` reports a portal online, with its dataset count, when only `status_show` is blocked, as on data.gov.uk (#630). Gate: tests 837 passed, smoke 18/18.
+
 ### `ckan_status_show` when only `status_show` is blocked (issue #628, PR #630, merged `294145e`, not released)
 
 data.gov.uk answers an nginx 403 to `status_show` alone while `package_search` works (61,365 datasets); the tool called it "offline or not a valid CKAN instance". On a 403 or 404 from `status_show` it now makes one `package_search` with `rows: 0`: if that answers, the portal is reported online with its dataset count and a note that the status endpoint is unavailable (not an error); if it fails too, the old message stays. Migration notices keep precedence; other statuses are not probed. Checked: tests 825 passed; Node HTTP and `wrangler dev` on data.gov.uk (online, 61,365), example.com (not CKAN, unchanged), dati.gov.it (normal status, unchanged).
