@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+### Rewrite hints for refused SQL functions (issue #627)
+
+Worker telemetry: 70 `Not authorized to call function X` on `datastore_search_sql` since 2026-10-27 on 6 portals, often in parallel batches (24 `trim` in 4 s on Montréal). The 403 hint now names the rewrite for the function in the error: `FILTER` → `SUM(CASE WHEN ...)`, `NULLIF`/`COALESCE` → `CASE WHEN`, `CAST` → `::`, `TRIM` → `btrim`, `EXTRACT` → `date_part`, each checked live on donnees.montreal.ca (refused, rewrite runs), and asks to test one query before a batch. Unknown functions keep the generic advice. Checked: tests 829 passed; Node HTTP and `wrangler dev` on Montréal.
+
 ### v0.4.148
 
 Released the same day as #622, #623 and #625, by explicit decision (exception to the release cadence rule; #617 had waited since 2026-11-26). What changes for a caller: a `server_url` ending in `/api/3/action`, `/api/3` or `/api` now works instead of answering 404 (#617); a wrong address gets a hint to check `server_url`, both when it answers 404 to `package_search` (#623) and when it answers 200 with something that is not CKAN, such as an HTML or WAF page (#625, replaces the generic "success=false"); on the full-text row limit (open.canada.ca) SQL `ILIKE` is offered only if the portal exposes it (#622). Gate: tests 821 passed, smoke 18/18. Live: npm `latest` 0.4.148 with provenance (visible about 5 minutes after the workflow), GitHub release (DXT + skill), Worker `/health` 0.4.148 (version `d020f1a1`), MCP Registry `isLatest` 0.4.148. Checked on the production Worker: Messina with `/api/3/action` 114 results (#617), www.istat.it 404 hint (#623), Messina wrong path HTML hint (#625), open.canada.ca 409 conditional SQL hint (#622).

@@ -208,6 +208,22 @@ export function describeNonCkanBody(body: unknown): string | null {
   return 'JSON that is not a CKAN response';
 }
 
+/**
+ * Rewrites for SQL functions CKAN portals commonly refuse in `datastore_search_sql`
+ * (403 "Not authorized to call function X"). Each rewrite was checked on
+ * donnees.montreal.ca on 2026-12-10, where the function is refused and the rewrite runs.
+ * The allowed list is per portal, so these are likely fixes, not guaranteed ones.
+ * `FILTER` is a clause, but CKAN names it as a function.
+ */
+const SQL_FUNCTION_REWRITES: Record<string, string> = {
+  filter: 'Instead of `COUNT(*) FILTER (WHERE cond)` write `SUM(CASE WHEN cond THEN 1 ELSE 0 END)`.',
+  nullif: 'Instead of `NULLIF(a, b)` write `CASE WHEN a = b THEN NULL ELSE a END`.',
+  coalesce: 'Instead of `COALESCE(a, b)` write `CASE WHEN a IS NULL THEN b ELSE a END`.',
+  cast: 'Instead of `CAST(x AS float)` write `x::float`: the `::` operator is not a function call.',
+  trim: 'Instead of `TRIM(x)` write `btrim(x)`.',
+  extract: 'Instead of `EXTRACT(year FROM d)` write `date_part(\'year\', d)`.',
+};
+
 const MAX_CKAN_REASON_LENGTH = 300;
 /** Error bodies larger than this are not read: a CKAN error is a few hundred bytes. */
 const MAX_ERROR_BODY_BYTES = 64 * 1024;
@@ -360,7 +376,13 @@ export function formatCkanError(error: unknown, _toolName: string): string {
       hint = '→ The portal\'s firewall or bot protection refused the request (no CKAN answer). It is not a parameter problem and retrying will not help; the portal may be usable only from a browser.';
     } else if (action === 'datastore_search_sql') {
       // CKAN allows a fixed list of SQL functions and no system tables.
-      hint = '→ This SQL uses something not permitted on this portal (CKAN accepts a limited list of functions and no system tables such as information_schema). Rewrite the query without it, or use `ckan_datastore_search`. For a type conversion write `"col"::float` instead of `CAST(...)`: the `::` operator is not a function call.';
+      const refused = /call function (\w+)/i.exec(error.ckanReason)?.[1]?.toLowerCase();
+      const rewrite = refused ? SQL_FUNCTION_REWRITES[refused] : undefined;
+      hint = '→ This SQL uses something not permitted on this portal (CKAN accepts a limited list of functions and no system tables such as information_schema). ' +
+        (rewrite
+          ? `${rewrite} `
+          : 'Rewrite the query without it, or use `ckan_datastore_search`. For a type conversion write `"col"::float` instead of `CAST(...)`. ') +
+        'Test one query before sending several: they fail the same way.';
     }
   } else if (status === 409 && action === 'datastore_search_sql' && /UndefinedColumn|column "[^"]*" does not exist|SyntaxError|syntax error/i.test(error.ckanReason ?? '')) {
     // Most of these are unquoted column names: PostgreSQL lowercases `Comune` to `comune`
