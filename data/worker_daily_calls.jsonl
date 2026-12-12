@@ -272,4 +272,5 @@
 {"date":"2026-12-08","calls":167,"ok":125,"errors":34,"invalid_input":8}
 {"date":"2026-12-09","calls":166,"ok":128,"errors":31,"invalid_input":7}
 {"date":"2026-12-10","calls":761,"ok":685,"errors":68,"invalid_input":8}
-{"date":"2026-12-11","calls":65,"ok":48,"errors":4,"invalid_input":13}
+{"date":"2026-12-11","calls":178,"ok":156,"errors":6,"invalid_input":16}
+{"date":"2026-12-12","calls":3,"ok":0,"errors":0,"invalid_input":3}
