@@ -16,7 +16,14 @@ export interface SearchTelemetry {
   result_start: number;
   result_ids: string[];
   result_names: string[];
+  /**
+   * Accent-stripped retry of `ckan_package_search`: `used` when it found results and
+   * replaced the empty answer, `empty` when it found nothing too. Absent when no retry ran.
+   */
+  accent_retry?: AccentRetry;
 }
+
+export type AccentRetry = "used" | "empty";
 
 const lastResults = new WeakMap<object, SearchTelemetry>();
 
@@ -30,7 +37,8 @@ export function recordSearchResults(
   count: number,
   start: number,
   datasets: { id?: string; name?: string }[],
-  replyText: string
+  replyText: string,
+  accentRetry?: AccentRetry
 ): void {
   const shown = datasets.filter(
     (d) => (d.id && replyText.includes(d.id)) || (d.name && replyText.includes(d.name))
@@ -40,7 +48,8 @@ export function recordSearchResults(
     result_count: count,
     result_start: start,
     result_ids: kept.map((d) => String(d.id ?? "").slice(0, MAX_FIELD_LENGTH)),
-    result_names: kept.map((d) => String(d.name || d.id || "").slice(0, MAX_FIELD_LENGTH))
+    result_names: kept.map((d) => String(d.name || d.id || "").slice(0, MAX_FIELD_LENGTH)),
+    ...(accentRetry ? { accent_retry: accentRetry } : {})
   });
 }
 

@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanTag, CkanResource, CkanPackage } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
-import { recordSearchResults } from "../utils/search-telemetry.js";
+import { recordSearchResults, type AccentRetry } from "../utils/search-telemetry.js";
 import { truncateText, truncateJson, formatDate, formatBytes, addDemoFooter, wrapUntrusted, safeUrlText, formatError, jsonToolResult, sanitizeInline } from "../utils/formatting.js";
 import { getDatasetSchema, renderSchemaFields, formatFieldsMarkdown, type RenderedField } from "../utils/scheming.js";
 import { getDatasetViewUrl, extractSourcePortal } from "../utils/url-generator.js";
@@ -1089,6 +1089,7 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
         );
 
         let accentFallbackUsed = false;
+        let accentRetry: AccentRetry | undefined;
         if (result.count === 0 && hasAccents(params.q)) {
           // From `query`, not `params.q`: the retry must keep the content_recent date clause.
           const strippedQuery = stripAccents(query);
@@ -1110,6 +1111,7 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
             accentFallbackUsed = true;
             effectiveQuery = strippedEffective;
           }
+          accentRetry = accentFallbackUsed ? "used" : "empty";
         }
 
         if (params.response_format === ResponseFormat.JSON) {
@@ -1119,7 +1121,7 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
             effectiveQuery !== params.q ? effectiveQuery : undefined
           );
           const text = truncateJson(compact);
-          recordSearchResults(server, result.count ?? 0, effectiveStart, result.results ?? [], text);
+          recordSearchResults(server, result.count ?? 0, effectiveStart, result.results ?? [], text, accentRetry);
           return {
             content: [{ type: "text", text }]
           };
@@ -1230,7 +1232,7 @@ ${hvdNote}`;
         }
 
         const text = truncateText(addDemoFooter(markdown));
-        recordSearchResults(server, result.count ?? 0, effectiveStart, result.results ?? [], text);
+        recordSearchResults(server, result.count ?? 0, effectiveStart, result.results ?? [], text, accentRetry);
         return {
           content: [{ type: "text", text }]
         };

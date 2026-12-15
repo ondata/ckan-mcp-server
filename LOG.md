@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+### Worker telemetry: `content_recent` and accent retry
+
+The Worker log line now carries `content_recent` and `content_recent_days` when a call passes them, and `ckan_package_search` records `accent_retry`: `used` when the accent-stripped retry found results, `empty` when it found nothing too, absent when no retry ran. The archiver keeps the three fields in `data/worker_events_flat.jsonl`. Purpose: count searches restricted to recent datasets and measure whether the accent retry ever helps (question open on #636). Checked with `wrangler dev`: `università` 7 days -> `empty`, `identità` on dati.lazio.it -> `used`, `città` -> absent. Tests 854 passed, Python 10 passed.
+
 ### v0.4.151
 
 Released the same day as #636 by explicit decision (fourth exception to the release cadence rule). What changes for a caller: a `ckan_package_search` with `content_recent` and an accented `q` that finds nothing no longer returns all-dates results through the accent-stripped retry; the retry keeps the date clause, and `effective_query` (JSON) and **Effective Query** (markdown) report the query that ran (#635, #636). Gate: tests 851 passed, smoke 18/18. Live: npm `latest` 0.4.151 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.151 (version `4f8b0ec1`), MCP Registry `isLatest` 0.4.151. Checked on the production Worker: `città`, `content_recent_days: 1` gives 0 (was 3483), plain `città` 3483. First registry publish failed (exit 1) a minute after npm publish, before npm served the version; second run ok.

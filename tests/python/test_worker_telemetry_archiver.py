@@ -76,6 +76,24 @@ class FlattenSearchResultsTest(unittest.TestCase):
         flat = flatten(event({"tool": "ckan_package_search", "q": "x", "rows": 5, "page": 2, "page_size": 5}))
         self.assertEqual((flat["rows"], flat["page"], flat["page_size"]), (5, 2, 5))
 
+    def test_content_recent_and_accent_retry_are_kept(self):
+        # Since 2026-12-15: how often searches are restricted to recent datasets, and
+        # whether the accent-stripped retry of ckan_package_search ever finds anything.
+        flat = flatten(event({
+            "tool": "ckan_package_search",
+            "q": "città",
+            "content_recent": True,
+            "content_recent_days": 7,
+            "result_count": 0,
+            "result_start": 0,
+            "accent_retry": "empty",
+        }))
+        self.assertTrue(flat["content_recent"])
+        self.assertEqual(flat["content_recent_days"], 7)
+        self.assertEqual(flat["accent_retry"], "empty")
+        flat = flatten(event({"tool": "ckan_package_search", "q": "x"}))
+        self.assertIsNone(flat["accent_retry"])
+
     def test_every_flat_field_is_present(self):
         flat = flatten(event({"tool": "ckan_package_show", "id": "x"}))
         self.assertEqual(set(flat), set(FLAT_FIELDS))
