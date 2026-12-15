@@ -1,5 +1,11 @@
 # LOG
 
+## 2026-12-15
+
+### #636 merged: accent fallback keeps the `content_recent` clause
+
+Fixes #635, reported and fixed by bjornhagstrom. When a `content_recent` search with an accented `q` found nothing, the accent-stripped retry was built from the bare `q`, dropped the date clause and returned all-dates results. The retry now strips accents from the composed query, applies `convertNowForExtraFields` like the first request, and JSON `effective_query` / markdown report the query that ran. New test `tests/integration/package-search-accent-fallback.test.ts`. Checked: tests 851 passed, HTTP e2e on dati.gov.it (`città`, 1 day: 0, was 3483). Squash `1daefce`. Not released yet.
+
 ## 2026-12-10
 
 ### GHSA-cgp2-8vrx-jghw published
