@@ -378,6 +378,55 @@ describe('sparql_query', () => {
     it('still ignores SELECT in a comment that follows an IRI', () => {
       expect(() => validateSelectQuery('PREFIX x: <http://x/#> # SELECT\nCONSTRUCT { } WHERE { }')).toThrow('Only SELECT queries are supported');
     });
+
+    // GHSA-2j83: an Update whose WHERE holds a SELECT subquery passed the old keyword test.
+    it('rejects DELETE with a SELECT subquery', () => {
+      expect(() => validateSelectQuery(
+        'DELETE { ?s ?p ?o } WHERE { ?s ?p ?o . { SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 1 } }'
+      )).toThrow('Only SELECT queries are supported');
+    });
+
+    it('rejects INSERT with a SELECT subquery', () => {
+      expect(() => validateSelectQuery(
+        'INSERT { <http://x/a> <http://x/b> ?o } WHERE { { SELECT ?o WHERE { ?s ?p ?o } LIMIT 1 } }'
+      )).toThrow('Only SELECT queries are supported');
+    });
+
+    it('rejects DROP ALL followed by a SELECT-bearing operation', () => {
+      expect(() => validateSelectQuery(
+        'DROP ALL ; DELETE { ?s ?p ?o } WHERE { { SELECT ?s ?p ?o WHERE { ?s ?p ?o } } }'
+      )).toThrow('Only SELECT queries are supported');
+    });
+
+    it('rejects a SELECT followed by an update operation', () => {
+      expect(() => validateSelectQuery('SELECT ?s WHERE { ?s ?p ?o } ; DROP ALL')).toThrow('Only SELECT queries are supported');
+    });
+
+    it('rejects CLEAR and DELETE WHERE', () => {
+      expect(() => validateSelectQuery('CLEAR DEFAULT')).toThrow('Only SELECT queries are supported');
+      expect(() => validateSelectQuery('DELETE WHERE { ?s ?p ?o }')).toThrow('Only SELECT queries are supported');
+    });
+
+    it('rejects DESCRIBE', () => {
+      expect(() => validateSelectQuery('DESCRIBE <http://x/a>')).toThrow('Only SELECT queries are supported');
+    });
+
+    // Wikidata and Virtuoso predefine prefixes that real queries use without declaring them.
+    it('accepts SELECT using undeclared endpoint prefixes', () => {
+      expect(() => validateSelectQuery(
+        'SELECT ?item ?label WHERE { ?item wdt:P31 wd:Q5 ; rdfs:label ?label . ?label bif:contains "roma" . SERVICE wikibase:label { bd:serviceParam wikibase:language "it" } } LIMIT 5'
+      )).not.toThrow();
+    });
+
+    it('accepts SELECT with a subquery, aggregates and variables named like update keywords', () => {
+      expect(() => validateSelectQuery(
+        'SELECT ?add (COUNT(?move) AS ?n) WHERE { { SELECT ?add ?move WHERE { ?add ?p ?move } LIMIT 10 } } GROUP BY ?add'
+      )).not.toThrow();
+    });
+
+    it('rejects text that is not SPARQL', () => {
+      expect(() => validateSelectQuery('SELECT everything please')).toThrow('not valid SPARQL 1.1');
+    });
   });
 
   describe('injectLimit', () => {
