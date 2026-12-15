@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import axios from "axios";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -63,12 +63,41 @@ describe("ckan_package_search accent fallback", () => {
     expect(text).not.toMatch(/\*\*Effective Query\*\*: .*città/);
   });
 
-  it("converts NOW on issued in the retry as in the first request", async () => {
-    await search({ q: "città AND issued:[NOW-1YEAR TO *]" });
+  describe("with the clock fixed", () => {
+    // Both requests resolve NOW on their own; a fixed clock makes them comparable.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-15T12:00:00.000Z"));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("converts NOW on issued in the retry as in the first request", async () => {
+      await search({ q: "città AND issued:[NOW-1YEAR TO *]" });
+      const [first, retry] = sentQueries();
+      expect(first).toBe("città AND issued:[2025-12-15T12:00:00.000Z TO *]");
+      expect(retry).toBe("citta AND issued:[2025-12-15T12:00:00.000Z TO *]");
+    });
+  });
+
+  it("keeps the first query when the retry finds nothing too", async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: { ...packageSearchFixture, result: { ...packageSearchFixture.result, count: 0, results: [] } }
+    });
+    const json = JSON.parse(await search({ q: "città", content_recent: true, content_recent_days: 1, response_format: "json" }));
     const [first, retry] = sentQueries();
-    expect(first).not.toContain("NOW-1YEAR");
-    expect(retry).not.toContain("NOW-1YEAR");
-    expect(retry).toBe(first.replace("città", "citta"));
+    expect(retry).toContain("issued:[");
+    expect(json.count).toBe(0);
+    expect(json.effective_query).toBe(first);
+
+    vi.mocked(axios.get).mockClear();
+    __resetCacheForTests();
+    const plain = JSON.parse(await search({ q: "città", response_format: "json" }));
+    expect(sentQueries()).toEqual(["città", "citta"]);
+    expect(plain.effective_query).toBeUndefined();
+
+    __resetCacheForTests();
+    const markdown = await search({ q: "città" });
+    expect(markdown).not.toContain("retried with accent-stripped query");
   });
 
   it("retries a plain accented query without a date clause", async () => {
