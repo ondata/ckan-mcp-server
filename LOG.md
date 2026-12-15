@@ -4,7 +4,7 @@
 
 ### Worker telemetry: `content_recent` and accent retry
 
-The Worker log line now carries `content_recent` and `content_recent_days` when a call passes them, and `ckan_package_search` records `accent_retry`: `used` when the accent-stripped retry found results, `empty` when it found nothing too, absent when no retry ran. The archiver keeps the three fields in `data/worker_events_flat.jsonl`. Purpose: count searches restricted to recent datasets and measure whether the accent retry ever helps (question open on #636). Checked with `wrangler dev`: `università` 7 days -> `empty`, `identità` on dati.lazio.it -> `used`, `città` -> absent. Tests 854 passed, Python 10 passed.
+The Worker log line now carries `content_recent` and `content_recent_days` when a call passes them, and `ckan_package_search` records `accent_retry`: `used` when the accent-stripped retry found results, `empty` when it found nothing too, absent when no retry ran. The archiver keeps the three fields in `data/worker_events_flat.jsonl`. Purpose: count searches restricted to recent datasets and measure whether the accent retry ever helps (question open on #636). Checked with `wrangler dev`: `università` 7 days -> `empty`, `identità` on dati.lazio.it -> `used`, `città` -> absent. Tests 854 passed, Python 10 passed. PR #638 merged (squash `8f2c6ba`); 1 Greptile finding (field definitions in `data/README.md`) fixed. Worker deployed (version `6d2919ad`, npm unchanged at 0.4.151); `wrangler tail` on production shows `content_recent`, `content_recent_days` and `accent_retry` (`empty` for `università` 7 days, `used` for `identità` on dati.lazio.it). First archived records at the next archiver run.
 
 ### v0.4.151
 
