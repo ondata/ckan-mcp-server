@@ -59,6 +59,9 @@ FLAT_FIELDS = (
     "filters",
     "fields",
     "distinct",
+    "content_recent",
+    "content_recent_days",
+    "accent_retry",
 )
 DAY_MS = 86400 * 1000
 
@@ -218,7 +221,10 @@ def flatten(event: dict) -> dict | None:
         # Call parameters (since 2026-11-04): tell a repeated call from a paged or
         # filtered one. `filters` and `fields` arrive as strings, capped at 200 chars.
         **{k: source.get(k) if isinstance(source, dict) else None
-           for k in ("rows", "page", "page_size", "offset", "filters", "fields", "distinct")},
+           for k in ("rows", "page", "page_size", "offset", "filters", "fields", "distinct",
+                     "content_recent", "content_recent_days")},
+        # Accent-stripped retry of ckan_package_search (since 2026-12-15): "used" or "empty".
+        "accent_retry": source.get("accent_retry") if isinstance(source, dict) else None,
     }
 
 

@@ -5,12 +5,16 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { registerPackageTools } from "../../src/tools/package.js";
 import { __resetCacheForTests } from "../../src/utils/cache.js";
+import { takeSearchResults } from "../../src/utils/search-telemetry.js";
 import packageSearchFixture from "../fixtures/responses/package-search-success.json";
 
 vi.mock("axios");
 
+let lastServer: McpServer;
+
 async function search(args: Record<string, unknown>) {
   const server = new McpServer({ name: "test", version: "0.0.0" });
+  lastServer = server;
   registerPackageTools(server);
   const client = new Client({ name: "test-client", version: "0.0.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -98,6 +102,28 @@ describe("ckan_package_search accent fallback", () => {
     __resetCacheForTests();
     const markdown = await search({ q: "città" });
     expect(markdown).not.toContain("retried with accent-stripped query");
+  });
+
+  describe("telemetry accent_retry", () => {
+    it("is 'used' when the retry found results", async () => {
+      await search({ q: "città", response_format: "json" });
+      expect(takeSearchResults(lastServer)?.accent_retry).toBe("used");
+    });
+
+    it("is 'empty' when the retry found nothing too", async () => {
+      vi.mocked(axios.get).mockResolvedValue({
+        data: { ...packageSearchFixture, result: { ...packageSearchFixture.result, count: 0, results: [] } }
+      });
+      await search({ q: "città", content_recent: true, content_recent_days: 1 });
+      expect(takeSearchResults(lastServer)?.accent_retry).toBe("empty");
+    });
+
+    it("is absent when no retry ran", async () => {
+      await search({ q: "citta", response_format: "json" });
+      const taken = takeSearchResults(lastServer);
+      expect(taken).not.toBeNull();
+      expect(taken).not.toHaveProperty("accent_retry");
+    });
   });
 
   it("retries a plain accented query without a date clause", async () => {

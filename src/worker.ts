@@ -335,7 +335,8 @@ export default {
             if (a['min_datasets'] !== undefined)  logEntry['min_datasets'] = a['min_datasets'];
             // Paging and filters (since 2026-11-04): without them a repeated call cannot be
             // told from a paged or filtered one. Objects are logged as capped JSON strings.
-            for (const key of ['page', 'page_size', 'offset', 'distinct'] as const) {
+            // content_recent (since 2026-12-15): searches restricted to recent datasets.
+            for (const key of ['page', 'page_size', 'offset', 'distinct', 'content_recent', 'content_recent_days'] as const) {
               if (a[key] !== undefined) logEntry[key] = a[key];
             }
             for (const key of ['filters', 'fields'] as const) {

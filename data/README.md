@@ -63,6 +63,9 @@ Flattened log of tool invocations received by the [Cloudflare Workers](https://c
 | `filters` | string\|null | `filters` argument of `ckan_datastore_search`, as JSON, first 200 characters (since 2026-11-04) |
 | `fields` | string\|null | `fields` argument of `ckan_datastore_search`, first 200 characters (since 2026-11-04) |
 | `distinct` | boolean\|null | `distinct` argument of `ckan_datastore_search` (since 2026-11-04) |
+| `content_recent` | boolean\|null | `content_recent` argument of `ckan_package_search`, only when the call passes it (since 2026-12-15) |
+| `content_recent_days` | integer\|null | `content_recent_days` argument, only when the call passes it: `null` means the caller relied on the default (30 days) or did not ask for recent content (since 2026-12-15) |
+| `accent_retry` | string\|null | Accent-stripped retry of `ckan_package_search`, run when an accented `q` finds nothing: `used` (the retry found results and replaced the empty answer), `empty` (it found nothing too), `null` when no retry ran (since 2026-12-15) |
 
 **Example**:
 ```json
