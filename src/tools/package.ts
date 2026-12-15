@@ -1060,7 +1060,7 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
           if (needsText) parserOverride = "text";
         }
 
-        const { effectiveQuery } = resolveSearchQuery(
+        let { effectiveQuery } = resolveSearchQuery(
           params.server_url,
           query,
           parserOverride
@@ -1090,7 +1090,8 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
 
         let accentFallbackUsed = false;
         if (result.count === 0 && hasAccents(params.q)) {
-          const strippedQuery = stripAccents(params.q);
+          // From `query`, not `params.q`: the retry must keep the content_recent date clause.
+          const strippedQuery = stripAccents(query);
           const { effectiveQuery: strippedEffective } = resolveSearchQuery(
             params.server_url,
             strippedQuery,
@@ -1102,11 +1103,12 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
           const fallbackResult = await makeCkanRequest<any>(
             params.server_url,
             'package_search',
-            { ...apiParams, q: strippedEffective }
+            { ...apiParams, q: convertNowForExtraFields(strippedEffective) }
           );
           if (fallbackResult.count > 0) {
             result = fallbackResult;
             accentFallbackUsed = true;
+            effectiveQuery = strippedEffective;
           }
         }
 
