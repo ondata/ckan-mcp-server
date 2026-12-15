@@ -4,7 +4,7 @@
 
 ### v0.4.151
 
-Released the same day as #636 by explicit decision (fourth exception to the release cadence rule). What changes for a caller: a `ckan_package_search` with `content_recent` and an accented `q` that finds nothing no longer returns all-dates results through the accent-stripped retry; the retry keeps the date clause, and `effective_query` (JSON) and **Effective Query** (markdown) report the query that ran (#635, #636). Gate: tests 851 passed, smoke 18/18.
+Released the same day as #636 by explicit decision (fourth exception to the release cadence rule). What changes for a caller: a `ckan_package_search` with `content_recent` and an accented `q` that finds nothing no longer returns all-dates results through the accent-stripped retry; the retry keeps the date clause, and `effective_query` (JSON) and **Effective Query** (markdown) report the query that ran (#635, #636). Gate: tests 851 passed, smoke 18/18. Live: npm `latest` 0.4.151 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.151 (version `4f8b0ec1`), MCP Registry `isLatest` 0.4.151. Checked on the production Worker: `città`, `content_recent_days: 1` gives 0 (was 3483), plain `città` 3483. First registry publish failed (exit 1) a minute after npm publish, before npm served the version; second run ok.
 
 ### #636 merged: accent fallback keeps the `content_recent` clause
 
