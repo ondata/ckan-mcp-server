@@ -2,6 +2,10 @@
 
 ## 2026-12-15
 
+### v0.4.151
+
+Released the same day as #636 by explicit decision (fourth exception to the release cadence rule). What changes for a caller: a `ckan_package_search` with `content_recent` and an accented `q` that finds nothing no longer returns all-dates results through the accent-stripped retry; the retry keeps the date clause, and `effective_query` (JSON) and **Effective Query** (markdown) report the query that ran (#635, #636). Gate: tests 851 passed, smoke 18/18.
+
 ### #636 merged: accent fallback keeps the `content_recent` clause
 
 Fixes #635, reported and fixed by bjornhagstrom. When a `content_recent` search with an accented `q` found nothing, the accent-stripped retry was built from the bare `q`, dropped the date clause and returned all-dates results. The retry now strips accents from the composed query, applies `convertNowForExtraFields` like the first request, and JSON `effective_query` / markdown report the query that ran. New test `tests/integration/package-search-accent-fallback.test.ts`. Checked: tests 851 passed, HTTP e2e on dati.gov.it (`città`, 1 day: 0, was 3483). Squash `1daefce`. Not released yet.
