@@ -3,7 +3,7 @@
  */
 
 import { z } from "zod";
-import { Parser as SparqlParser, type SparqlQuery, type Update } from "sparqljs";
+import { Parser as SparqlParser } from "@traqula/parser-sparql-1-1";
 import { ResponseFormatSchema, ResponseFormat } from "../types.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getSparqlConfig } from "../utils/portal-config.js";
@@ -38,17 +38,23 @@ interface SparqlResults {
 /** How many undeclared prefixes a query may use (see parseSparql). */
 const MAX_UNDECLARED_PREFIXES = 32;
 
+type ParsedSparql = ReturnType<SparqlParser["parse"]>;
+
+/** Building the parser takes tens of milliseconds, parsing a few: build it once, on first use. */
+let sparqlParser: SparqlParser | undefined;
+
 /**
- * Parses a query with sparqljs. Public endpoints predefine prefixes (Wikidata's wd:,
+ * Parses a query with Traqula. Public endpoints predefine prefixes (Wikidata's wd:,
  * Virtuoso's bif:) that queries use without declaring them; each one the parser reports
  * as unknown is declared with a placeholder IRI and the parse is retried. Only the shape
  * of the request matters here, never the IRIs.
  */
-function parseSparql(query: string): SparqlQuery | Update {
+function parseSparql(query: string): ParsedSparql {
+  sparqlParser ??= new SparqlParser();
   const prefixes: Record<string, string> = {};
   for (;;) {
     try {
-      return new SparqlParser({ prefixes, skipValidation: true }).parse(query);
+      return sparqlParser.parse(query, { prefixes, skipValidation: true });
     } catch (error) {
       const unknown = error instanceof Error ? /^Unknown prefix: (\S*)/.exec(error.message) : null;
       if (!unknown || unknown[1] in prefixes || Object.keys(prefixes).length >= MAX_UNDECLARED_PREFIXES) {
@@ -65,7 +71,7 @@ function parseSparql(query: string): SparqlQuery | Update {
  * WHERE holds a SELECT subquery), and text that does not parse as SPARQL 1.1.
  */
 export function validateSelectQuery(query: string): void {
-  let parsed: SparqlQuery | Update;
+  let parsed: ParsedSparql;
   try {
     parsed = parseSparql(query);
   } catch (error) {
@@ -75,7 +81,7 @@ export function validateSelectQuery(query: string): void {
       { cause: error }
     );
   }
-  if (parsed.type !== "query" || parsed.queryType !== "SELECT") {
+  if (parsed.type !== "query" || parsed.subType !== "select") {
     throw new Error(
       "Only SELECT queries are supported (not CONSTRUCT, ASK, DESCRIBE, or write operations)."
     );

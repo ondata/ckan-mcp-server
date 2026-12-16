@@ -43,9 +43,9 @@
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.0.1",
     "@modelcontextprotocol/sdk": "^1.27.1",
+    "@traqula/parser-sparql-1-1": "^1.6.0",
     "axios": "^1.7.2",
     "express": "^4.19.2",
-    "sparqljs": "^3.7.4",
     "undici": "^6.28.0",
     "zod": "^3.23.8"
   },
@@ -54,7 +54,6 @@
     "@types/node": "^20.12.12",
     "@types/react": "^19.2.9",
     "@types/react-dom": "^19.2.3",
-    "@types/sparqljs": "^3.1.12",
     "@vitest/coverage-v8": "^4.0.16",
     "esbuild": "^0.27.2",
     "typescript": "^5.4.5",
