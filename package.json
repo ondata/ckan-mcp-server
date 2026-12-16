@@ -43,13 +43,13 @@
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.0.1",
     "@modelcontextprotocol/sdk": "^1.27.1",
-    "@traqula/parser-sparql-1-1": "^1.6.0",
     "axios": "^1.7.2",
     "express": "^4.19.2",
     "undici": "^6.28.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@traqula/parser-sparql-1-1": "^1.6.0",
     "@types/express": "^4.17.21",
     "@types/node": "^20.12.12",
     "@types/react": "^19.2.9",
