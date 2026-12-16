@@ -4,7 +4,7 @@
 
 ### v0.4.152
 
-What changes for a caller: `sparql_query` parses the query and accepts only a single `SELECT`; CONSTRUCT, ASK, DESCRIBE and SPARQL Update are rejected with "Only SELECT queries are supported", invalid SPARQL with the parser's message (#639). Gate: tests 863 passed, smoke 18/18.
+What changes for a caller: `sparql_query` parses the query and accepts only a single `SELECT`; CONSTRUCT, ASK, DESCRIBE and SPARQL Update are rejected with "Only SELECT queries are supported", invalid SPARQL with the parser's message (#639). Gate: tests 863 passed, smoke 18/18. Live: npm `latest` 0.4.152 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.152 (version `fbddaf88`). Checked on the production Worker: the update with a SELECT subquery is rejected, a Wikidata SELECT with undeclared prefixes returns results. MCP Registry not yet published.
 
 ## 2026-12-15
 
