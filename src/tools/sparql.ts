@@ -3,6 +3,7 @@
  */
 
 import { z } from "zod";
+import { Parser as SparqlParser } from "@traqula/parser-sparql-1-1";
 import { ResponseFormatSchema, ResponseFormat } from "../types.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { getSparqlConfig } from "../utils/portal-config.js";
@@ -34,18 +35,53 @@ interface SparqlResults {
   results: { bindings: Record<string, SparqlBinding>[] };
 }
 
+/** How many undeclared prefixes a query may use (see parseSparql). */
+const MAX_UNDECLARED_PREFIXES = 32;
+
+type ParsedSparql = ReturnType<SparqlParser["parse"]>;
+
+/** Building the parser takes tens of milliseconds, parsing a few: build it once, on first use. */
+let sparqlParser: SparqlParser | undefined;
+
 /**
- * Validates that the query is a SELECT statement.
- * Throws if it contains write operations or no SELECT keyword.
+ * Parses a query with Traqula. Public endpoints predefine prefixes (Wikidata's wd:,
+ * Virtuoso's bif:) that queries use without declaring them; each one the parser reports
+ * as unknown is declared with a placeholder IRI and the parse is retried. Only the shape
+ * of the request matters here, never the IRIs.
+ */
+function parseSparql(query: string): ParsedSparql {
+  sparqlParser ??= new SparqlParser();
+  const prefixes: Record<string, string> = {};
+  for (;;) {
+    try {
+      return sparqlParser.parse(query, { prefixes, skipValidation: true });
+    } catch (error) {
+      const unknown = error instanceof Error ? /^Unknown prefix: (\S*)/.exec(error.message) : null;
+      if (!unknown || unknown[1] in prefixes || Object.keys(prefixes).length >= MAX_UNDECLARED_PREFIXES) {
+        throw error;
+      }
+      prefixes[unknown[1]] = `urn:x-undeclared-prefix:${unknown[1]}:`;
+    }
+  }
+}
+
+/**
+ * Validates that the query is a single SELECT query, by parsing it (GHSA-2j83).
+ * Throws on anything else: CONSTRUCT, ASK, DESCRIBE, any SPARQL Update (also one whose
+ * WHERE holds a SELECT subquery), and text that does not parse as SPARQL 1.1.
  */
 export function validateSelectQuery(query: string): void {
-  // A `#` starts a comment only outside IRIs and string literals: namespace IRIs such as
-  // rdf-schema# end in one, and a PREFIX on the same line as SELECT must not hide it.
-  const stripped = query.replace(
-    /<[^<>"{}|^`\\\s]*>|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|#[^\n]*/g,
-    match => (match.startsWith("#") ? "" : match)
-  );
-  if (!/\bSELECT\b/i.test(stripped)) {
+  let parsed: ParsedSparql;
+  try {
+    parsed = parseSparql(query);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message.split("\n").slice(0, 3).join(" ") : String(error);
+    throw new Error(
+      `Only SELECT queries are supported, and this query is not valid SPARQL 1.1: ${detail}`,
+      { cause: error }
+    );
+  }
+  if (parsed.type !== "query" || parsed.subType !== "select") {
     throw new Error(
       "Only SELECT queries are supported (not CONSTRUCT, ASK, DESCRIBE, or write operations)."
     );
