@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+### GHSA-vqff-r82h-9crc: community improvement approved
+
+github/advisory-database#12762, opened by ranjiGT, adds the fix commit `3b827af` and the tag `v0.4.112` as references to the global advisory (CVE-2026-76894, DataStore Table UI postMessage origin). Checked: `3b827af` changes `src/resources/datastore-table-ui.ts` and is first contained in `v0.4.112`. Confirmed in a PR comment and approved as maintainer at the author's request. Merge is up to GitHub's Security Curation Team.
+
 ### GHSA-2j83-v84p-hjfq published
 
 High, reported by 0xluk3 (Lukasz Mikula, Monethic): `sparql_query` is advertised as read-only and SELECT-only, but only checked that the word `SELECT` appeared, so a SPARQL Update with a `SELECT` subquery passed and was sent to the endpoint. Fixed by #639 in 0.4.152 (Traqula parser, only a single SELECT accepted); the reporter reviewed the fix. CVE requested via API before publication, not yet assigned. `SECURITY.md` updated. npm: versions 0.4.130 to 0.4.151 deprecated with the same message as on 2026-11-08 (138 deprecated in all; only 0.4.152, `latest`, is not).
