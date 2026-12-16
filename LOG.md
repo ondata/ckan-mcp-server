@@ -1,5 +1,11 @@
 # LOG
 
+## 2026-12-16
+
+### v0.4.152
+
+What changes for a caller: `sparql_query` parses the query and accepts only a single `SELECT`; CONSTRUCT, ASK, DESCRIBE and SPARQL Update are rejected with "Only SELECT queries are supported", invalid SPARQL with the parser's message (#639). Gate: tests 863 passed, smoke 18/18.
+
 ## 2026-12-15
 
 ### `sparql_query`: the query is parsed, only SELECT is accepted
