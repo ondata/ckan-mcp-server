@@ -4,7 +4,7 @@
 
 ### GHSA-2j83-v84p-hjfq published
 
-High, reported by 0xluk3 (Lukasz Mikula, Monethic): `sparql_query` is advertised as read-only and SELECT-only, but only checked that the word `SELECT` appeared, so a SPARQL Update with a `SELECT` subquery passed and was sent to the endpoint. Fixed by #639 in 0.4.152 (Traqula parser, only a single SELECT accepted); the reporter reviewed the fix. CVE requested via API before publication, not yet assigned. `SECURITY.md` updated.
+High, reported by 0xluk3 (Lukasz Mikula, Monethic): `sparql_query` is advertised as read-only and SELECT-only, but only checked that the word `SELECT` appeared, so a SPARQL Update with a `SELECT` subquery passed and was sent to the endpoint. Fixed by #639 in 0.4.152 (Traqula parser, only a single SELECT accepted); the reporter reviewed the fix. CVE requested via API before publication, not yet assigned. `SECURITY.md` updated. npm: versions 0.4.130 to 0.4.151 deprecated with the same message as on 2026-11-08 (138 deprecated in all; only 0.4.152, `latest`, is not).
 
 ### v0.4.152
 
