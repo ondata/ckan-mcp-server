@@ -2,6 +2,10 @@
 
 ## 2026-12-16
 
+### GHSA-2j83-v84p-hjfq published
+
+High, reported by 0xluk3 (Lukasz Mikula, Monethic): `sparql_query` is advertised as read-only and SELECT-only, but only checked that the word `SELECT` appeared, so a SPARQL Update with a `SELECT` subquery passed and was sent to the endpoint. Fixed by #639 in 0.4.152 (Traqula parser, only a single SELECT accepted); the reporter reviewed the fix. CVE requested via API before publication, not yet assigned. `SECURITY.md` updated.
+
 ### v0.4.152
 
 What changes for a caller: `sparql_query` parses the query and accepts only a single `SELECT`; CONSTRUCT, ASK, DESCRIBE and SPARQL Update are rejected with "Only SELECT queries are supported", invalid SPARQL with the parser's message (#639). Gate: tests 863 passed, smoke 18/18. Live: npm `latest` 0.4.152 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.152 (version `fbddaf88`). Checked on the production Worker: the update with a SELECT subquery is rejected, a Wikidata SELECT with undeclared prefixes returns results. MCP Registry `isLatest` 0.4.152.
