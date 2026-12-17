@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+### v0.4.153
+
+What changes for a caller: `sparql_query` answers the SELECT check in bounded time. A query longer than 6,000 characters, counting each run of blanks as one, is refused with a message giving the limit, and so is one with codepoint escapes (`\uXXXX`, `\UXXXXXXXX`), with a hint to write the character itself; every other query is checked and sent as before (#641). Gate: tests 1025 passed, smoke 18/18.
+
 ### `sparql_query`: bounded SELECT check
 
 `validateSelectQuery()` parses a shortened copy of the query: each run of blanks becomes one character (a newline if the run holds a line break), codepoint escapes (`\uXXXX`, `\UXXXXXXXX`) are refused with a message asking for the character itself, and a copy over 6,000 characters (`SPARQL_MAX_PARSE_LENGTH`) is refused before parsing. The caller's query is still the one sent. The limit is stated in the tool and `query` descriptions. Checked: new `tests/unit/sparql-parse-cost.test.ts`, 892 passed, smoke 18/18, `tsc` clean; 637 real queries from Worker telemetry give the same verdict as 0.4.152 (longest about 3,150 characters, none with escapes); Node HTTP and `wrangler dev`. PR #641 merged (squash `34a867e`); 1 Greptile finding (test file style: double quotes, `.js` import) fixed and thread resolved. Not released yet.
