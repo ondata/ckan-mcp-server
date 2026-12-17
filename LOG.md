@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+### GHSA-vqff-r82h-9crc: community improvement merged
+
+github/advisory-database#12762 merged by GitHub on 2026-12-17 20:42 UTC. The global record now lists the fix commit `3b827af` and the tag `v0.4.112` among its references. Global DB still holds 7 advisories for `@aborruso/ckan-mcp-server`.
+
 ### GHSA-f8r8-9xc2-vf2c published
 
 High, reported by bjornhagstrom: since 0.4.152 the SELECT check of `sparql_query` could take super-linear time on some short queries (regression of the GHSA-2j83 fix, root cause in the SPARQL parser). Fixed by #641 in 0.4.153; the reporter reviewed the fix in the advisory's private fork. The advisory leaves out the triggering inputs until the parser is fixed upstream, at the reporter's request; the reporter filed the root cause with the parser's maintainers. CVE requested via API before publication, not yet assigned. `SECURITY.md` updated.
