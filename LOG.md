@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+### GHSA-f8r8-9xc2-vf2c published
+
+High, reported by bjornhagstrom: since 0.4.152 the SELECT check of `sparql_query` could take super-linear time on some short queries (regression of the GHSA-2j83 fix, root cause in the SPARQL parser). Fixed by #641 in 0.4.153; the reporter reviewed the fix in the advisory's private fork. The advisory leaves out the triggering inputs until the parser is fixed upstream, at the reporter's request; the reporter filed the root cause with the parser's maintainers. CVE requested via API before publication, not yet assigned. `SECURITY.md` updated.
+
 ### v0.4.153
 
 What changes for a caller: `sparql_query` answers the SELECT check in bounded time. A query longer than 6,000 characters, counting each run of blanks as one, is refused with a message giving the limit, and so is one with codepoint escapes (`\uXXXX`, `\UXXXXXXXX`), with a hint to write the character itself; every other query is checked and sent as before (#641). Gate: tests 1025 passed, smoke 18/18. Live: npm `latest` 0.4.153 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.153 (version `7fd5c932`). MCP Registry: 0.4.153 `isLatest`. npm: 0.4.152 deprecated with the usual message (139 of 140 deprecated; only 0.4.153 is not).
