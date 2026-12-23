@@ -8,28 +8,26 @@
  */
 
 /**
- * Read a body as text, stopping at `maxBytes`: a missing or false Content-Length must
- * not let a portal stream an unbounded error body into memory. Null when the body is
- * larger, or the read fails.
+ * Read a stream, stopping at `maxBytes`: a missing or false Content-Length must not let
+ * a portal stream an unbounded body into memory. Null when the stream is larger (it is
+ * cancelled); a failed read throws.
  */
-export async function readBoundedText(response: Response, maxBytes: number): Promise<string | null> {
-  const reader = response.body?.getReader();
-  if (!reader) return null;
+export async function readBoundedStream(
+  stream: ReadableStream<Uint8Array>,
+  maxBytes: number
+): Promise<Uint8Array | null> {
+  const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => undefined);
-        return null;
-      }
-      chunks.push(value);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
     }
-  } catch {
-    return null;
+    chunks.push(value);
   }
   const bytes = new Uint8Array(total);
   let offset = 0;
@@ -37,7 +35,21 @@ export async function readBoundedText(response: Response, maxBytes: number): Pro
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(bytes);
+  return bytes;
+}
+
+/**
+ * Read a body as text, stopping at `maxBytes`. Null when the body is larger, or the
+ * read fails.
+ */
+export async function readBoundedText(response: Response, maxBytes: number): Promise<string | null> {
+  if (!response.body) return null;
+  try {
+    const bytes = await readBoundedStream(response.body, maxBytes);
+    return bytes === null ? null : new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -141,10 +153,12 @@ async function decodeArrayBufferText(
           ? "deflate"
           : "gzip"
       );
-      const decompressed = await new Response(
-        new Blob([buffer]).stream().pipeThrough(stream)
-      ).arrayBuffer();
-      if (decompressed.byteLength > maxDecompressedBytes) {
+      // Counted while decompressing: a small body can expand far past the cap.
+      const decompressed = await readBoundedStream(
+        new Blob([buffer]).stream().pipeThrough(stream),
+        maxDecompressedBytes
+      );
+      if (decompressed === null) {
         throw new Error("Decompressed response exceeds size limit");
       }
       return new TextDecoder("utf-8").decode(decompressed).trim();
