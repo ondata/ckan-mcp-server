@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+### GHSA-f8r8 updated, issue #644 closed
+
+GHSA-f8r8-9xc2-vf2c description updated via API: links to Traqula's GHSA-8cxp-rjmh-f2jq and now names the triggering inputs (blanks or CRLF comments after `DELETE`/`INSERT`, codepoint escapes, long name runs without `:`), left out until Traqula was fixed at the reporter's request; Fix and Workarounds mention 0.4.154. Title, severity and patched version (0.4.153) unchanged. Issue #644 answered and closed.
+
 ### v0.4.154
 
 What changes for a caller: nothing visible. `sparql_query` now runs on Traqula 1.7.0, which fixes upstream the super-linear lexing behind GHSA-f8r8 (#645); the 0.4.153 checks stay. Gate: tests 1025 passed, smoke 18/18. Live: npm `latest` 0.4.154 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.154 (version `d3e28c52`, live Wikidata SELECT ok), MCP Registry 0.4.154 `isLatest`. npm: 0.4.153 deprecated with the usual message (140 of 141 deprecated; only 0.4.154 is not). PR #646 merged (squash `03b9448`).
