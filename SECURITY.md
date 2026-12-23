@@ -24,6 +24,7 @@ with the fix released to npm before publication.
 
 | Published | Advisory | CVE | Severity | Fixed in | Issue |
 |---|---|---|---|---|---|
+| 2026-12-23 | [GHSA-pc6h-vm24-c8cf](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-pc6h-vm24-c8cf) | requested | Medium | 0.4.155 | Response size cap enforced only after full buffering on the fetch (Workers) branch (incomplete fix of GHSA-q5gv) |
 | 2026-12-17 | [GHSA-f8r8-9xc2-vf2c](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-f8r8-9xc2-vf2c) | requested | High | 0.4.153 | Super-linear parse time in `sparql_query`'s SELECT check (regression of the GHSA-2j83 fix) |
 | 2026-12-16 | [GHSA-2j83-v84p-hjfq](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-2j83-v84p-hjfq) | requested | High | 0.4.152 | `sparql_query` advertised as read-only but executed SPARQL Update containing a `SELECT` subquery |
 | 2026-12-10 | [GHSA-cgp2-8vrx-jghw](https://github.com/ondata/ckan-mcp-server/security/advisories/GHSA-cgp2-8vrx-jghw) | not requested | Low | 0.4.150 | Upstream HTTP reason phrase reflected in tool error messages — incomplete fix of CVE-2026-73844 |
@@ -48,7 +49,7 @@ with the fix released to npm before publication.
 
 Versions 0.4.109 to 0.4.111 were never released (no tag, nothing on npm): the fixes for the advisories published on 2026-07-09 first shipped in 0.4.112, which is the version their records give.
 
-`GHSA-f8r8-9xc2-vf2c`, `GHSA-2j83-v84p-hjfq`, `GHSA-3x8h-9fx2-x647`, `GHSA-r5rr-xv9x-8mj8`,
+`GHSA-pc6h-vm24-c8cf`, `GHSA-f8r8-9xc2-vf2c`, `GHSA-2j83-v84p-hjfq`, `GHSA-3x8h-9fx2-x647`, `GHSA-r5rr-xv9x-8mj8`,
 `GHSA-w3gp-3hrh-v465` and `GHSA-279h-fmcr-4rwv` have a CVE requested; GitHub had not assigned an ID at the
 time of writing. No CVE was requested for `GHSA-cgp2-8vrx-jghw` (Low). Every other
 published advisory carries one.

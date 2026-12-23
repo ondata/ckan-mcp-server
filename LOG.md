@@ -2,11 +2,15 @@
 
 ## 2026-12-23
 
+### GHSA-pc6h-vm24-c8cf published
+
+Medium (CVSS 5.3, `A:L`; reported as High 7.5, the reporter agreed with Medium), reported by Aditay Kumar (adityasunny06): on the fetch branch of `makeCkanRequest` (Workers) the 32 MiB cap was enforced only after the whole body was buffered, so a chunked response without `Content-Length` was read in full first (incomplete fix of GHSA-q5gv). Range `< 0.4.155`, fixed by #647 in 0.4.155. Fix developed in the advisory's private fork (PR #1 there, closed after the public merge; fork deleted on publication). Published 2026-12-23 08:35 UTC. CVE requested, not yet assigned. `SECURITY.md` updated.
+
 ### v0.4.155
 
-What changes for a caller: on the hosted Worker (and any non-Node runtime) a portal response is cut off at the 32 MiB cap while it is read, also when the portal sends no `Content-Length`, and the decompressed output is counted against the 64 MiB cap while decompressing (#647). Node is unchanged. Gate: tests 1031 passed, smoke 18/18.
+What changes for a caller: on the hosted Worker (and any non-Node runtime) a portal response is cut off at the 32 MiB cap while it is read, also when the portal sends no `Content-Length`, and the decompressed output is counted against the 64 MiB cap while decompressing (#647). Node is unchanged. Gate: tests 1031 passed, smoke 18/18. Live: npm `latest` 0.4.155 with provenance, GitHub release (DXT + skill), Worker `/health` 0.4.155 (version `6d5eb4a8`), MCP Registry 0.4.155 `isLatest`. npm: 0.4.154 deprecated with the usual message (141 of 142 deprecated; only 0.4.155 is not). PR #648 merged (squash `4ad7151`).
 
-### Response size cap enforced while reading on fetch
+### Response size cap enforced while reading on fetch (GHSA-pc6h-vm24-c8cf)
 
 On the fetch branch of `makeCkanRequest` (Workers) the 32 MiB cap was checked on the declared `Content-Length` and after `response.arrayBuffer()`, so a chunked body without a length was buffered in full first; the Workers decompression in `decodeArrayBufferText` likewise decompressed everything before comparing with the 64 MiB cap. Both now read through `readBoundedStream()` (`src/utils/safe-http.ts`), which stops and cancels the stream past the cap; `readBoundedText()` is built on it. A body refused on its declared length is now cancelled. Node branch not affected (axios enforces `maxContentLength` while reading). PR #647 merged (squash `b8d77ed`); Greptile: no findings. Checked: new `tests/unit/fetch-body-cap.test.ts` (6 tests; on the unfixed code the chunked case exhausts the test worker's memory), 1031 passed, smoke 18/18; `wrangler dev`: package search, DataStore and organization list on dati.gov.it, Messina and open.canada.ca.
 
