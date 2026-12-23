@@ -2,9 +2,13 @@
 
 ## 2026-12-23
 
+### v0.4.154
+
+What changes for a caller: nothing visible. `sparql_query` now runs on Traqula 1.7.0, which fixes upstream the super-linear lexing behind GHSA-f8r8 (#645); the 0.4.153 checks stay. Gate: tests 1025 passed, smoke 18/18.
+
 ### Traqula 1.7.0 (GHSA-8cxp-rjmh-f2jq)
 
-Issue #644 (bjornhagstrom): Traqula 1.7.0, released 2026-12-22, fixes the super-linear lexing behind GHSA-f8r8 (upstream advisory GHSA-8cxp-rjmh-f2jq, High, `@traqula/rules-sparql-1-1 < 1.7.0`; reported by bjornhagstrom, fix by a Traqula maintainer). `@traqula/parser-sparql-1-1` `^1.6.0` to `^1.7.0`, which brings `rules-sparql-1-1` 1.7.0; `core` stays 1.6.0 (no newer release). The 0.4.153 checks (shortened copy, escape refusal, 6,000-character cap) stay as a second layer. Checked: the 637 real queries from Worker telemetry (`tmp/sparql-fix/queries.jsonl`) give the same verdict and the same message as with 1.6.0 (621 accepted, 16 refused); tests 1025 passed, `sparql-parse-cost` 162 passed, smoke 18/18; Node HTTP and `wrangler dev`: Wikidata SELECT returns rows, updates and escapes refused. Worker bundle 818 KB minified. Not released yet.
+Issue #644 (bjornhagstrom): Traqula 1.7.0, released 2026-12-22, fixes the super-linear lexing behind GHSA-f8r8 (upstream advisory GHSA-8cxp-rjmh-f2jq, High, `@traqula/rules-sparql-1-1 < 1.7.0`; reported by bjornhagstrom, fix by a Traqula maintainer). `@traqula/parser-sparql-1-1` `^1.6.0` to `^1.7.0`, which brings `rules-sparql-1-1` 1.7.0; `core` stays 1.6.0 (no newer release). The 0.4.153 checks (shortened copy, escape refusal, 6,000-character cap) stay as a second layer. Checked: the 637 real queries from Worker telemetry (`tmp/sparql-fix/queries.jsonl`) give the same verdict and the same message as with 1.6.0 (621 accepted, 16 refused); tests 1025 passed, `sparql-parse-cost` 162 passed, smoke 18/18; Node HTTP and `wrangler dev`: Wikidata SELECT returns rows, updates and escapes refused. Worker bundle 818 KB minified. PR #645 merged (squash `f1d66a5`); Greptile: no findings.
 
 ## 2026-12-17
 
