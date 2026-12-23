@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+### Response size cap enforced while reading on fetch
+
+On the fetch branch of `makeCkanRequest` (Workers) the 32 MiB cap was checked on the declared `Content-Length` and after `response.arrayBuffer()`, so a chunked body without a length was buffered in full first; the Workers decompression in `decodeArrayBufferText` likewise decompressed everything before comparing with the 64 MiB cap. Both now read through `readBoundedStream()` (`src/utils/safe-http.ts`), which stops and cancels the stream past the cap; `readBoundedText()` is built on it. A body refused on its declared length is now cancelled. Node branch not affected (axios enforces `maxContentLength` while reading). Checked: new `tests/unit/fetch-body-cap.test.ts` (6 tests; on the unfixed code the chunked case exhausts the test worker's memory), 1031 passed, smoke 18/18; `wrangler dev`: package search, DataStore and organization list on dati.gov.it, Messina and open.canada.ca.
+
 ### GHSA-f8r8 updated, issue #644 closed
 
 GHSA-f8r8-9xc2-vf2c description updated via API: links to Traqula's GHSA-8cxp-rjmh-f2jq and now names the triggering inputs (blanks or CRLF comments after `DELETE`/`INSERT`, codepoint escapes, long name runs without `:`), left out until Traqula was fixed at the reporter's request; Fix and Workarounds mention 0.4.154. Title, severity and patched version (0.4.153) unchanged. Issue #644 answered and closed.

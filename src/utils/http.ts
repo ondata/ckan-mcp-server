@@ -17,6 +17,7 @@ import {
 import {
   SsrfGuardError,
   readBoundedText,
+  readBoundedStream,
   decodePossiblyCompressed,
   createSafeAgents,
   isPrivateHostAllowed as isPrivateHostAllowedIn,
@@ -699,11 +700,15 @@ export async function makeCkanRequest<T>(
 
           const declaredLength = Number(response.headers.get("content-length"));
           if (Number.isFinite(declaredLength) && declaredLength > MAX_RESPONSE_BYTES) {
+            // Release the body, or the portal keeps the connection open after the refusal.
+            await response.body?.cancel().catch(() => undefined);
             throw new CkanApiError(`Response too large (${declaredLength} bytes)`, undefined, action, serverUrl);
           }
-          let buffer: ArrayBuffer;
+          // Counted while reading: without a Content-Length (chunked) the check above
+          // cannot fire, and the whole body would be in memory before any check after it.
+          let bytes: Uint8Array | null;
           try {
-            buffer = await response.arrayBuffer();
+            bytes = response.body ? await readBoundedStream(response.body, MAX_RESPONSE_BYTES) : new Uint8Array(0);
           } catch (error) {
             // Past the headers no guard can fire, so any failure here is the connection:
             // Workers reports a dropped one as a plain `Error("Network connection lost.")`.
@@ -713,9 +718,10 @@ export async function makeCkanRequest<T>(
               serverUrl
             );
           }
-          if (buffer.byteLength > MAX_RESPONSE_BYTES) {
-            throw new CkanApiError(`Response too large (${buffer.byteLength} bytes)`, undefined, action, serverUrl);
+          if (bytes === null) {
+            throw new CkanApiError(`Response too large (over ${MAX_RESPONSE_BYTES} bytes)`, undefined, action, serverUrl);
           }
+          const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
           const headers: Record<string, string> = {};
           response.headers.forEach((headerValue, headerKey) => {
             headers[headerKey] = headerValue;
