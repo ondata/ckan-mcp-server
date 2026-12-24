@@ -570,7 +570,8 @@ export async function makeCkanRequest<T>(
   const ttl = getTtlForAction(action, cacheConfig.ttlDefault);
   const cache = cacheEnabled && ttl > 0 ? getCache() : null;
   const cacheKey = cache
-    ? await buildCacheKey(baseUrl, action, params)
+    // Kept apart: a caller repeats by POST what the portal answered wrongly to GET.
+    ? await buildCacheKey(baseUrl, opts.post ? `POST ${action}` : action, params)
     : "";
 
   if (cache) {

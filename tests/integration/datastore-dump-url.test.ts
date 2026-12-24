@@ -12,11 +12,11 @@ vi.mock("axios");
 const SERVER = "https://www.donneesquebec.ca/recherche";
 const DUMP = `${SERVER}/datastore/dump/r1`;
 
-function portalAnswers(rows: number, total: number, text = "x") {
+function portalAnswers(rows: number, total: number, text = "x", filters?: Record<string, string>) {
   vi.mocked(axios.get).mockResolvedValue({
     data: {
       success: true,
-      result: { resource_id: "r1", fields: [{ id: "n", type: "text" }], records: Array.from({ length: rows }, () => ({ n: text })), total }
+      result: { resource_id: "r1", fields: [{ id: "n", type: "text" }], records: Array.from({ length: rows }, () => ({ n: text })), total, filters }
     }
   });
 }
@@ -63,7 +63,7 @@ describe("ckan_datastore_search full-table download link", () => {
 
   // donnees.montreal.ca ignores `filters` on the dump without an error and returns every row.
   it("never carries the call's filters, and says so", async () => {
-    portalAnswers(2, 500);
+    portalAnswers(2, 500, "x", { type: "Restaurant" });
     const args = { limit: 2, filters: { type: "Restaurant" }, q: "pizza", fields: ["n"], sort: "n desc" };
     const text = await search(args);
     expect(text).toContain(`\`${DUMP}\``);
