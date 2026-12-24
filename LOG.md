@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### v0.4.156
+
+Released the same day as #649-#657 by explicit decision (fifth exception to the release cadence rule): the published version returns unfiltered rows for filtered searches on donnees.montreal.ca. What changes for a caller: filters on donnees.montreal.ca tables work instead of being ignored (#656); dataset search works on podatki.gov.si (#649); portals with one text per language, such as opendata.swiss, show readable titles and two failing calls work (#657); the license is read from each resource, with a warning when none is declared (#655); partial DataStore results give the CSV link of the whole table (#651); `ckan_find_portals` answers in well under a second from a daily list (#653); JSON says when nothing was found and that resource URLs were not checked (#654); hints for 429, private datasets and SQL aliases (#649). Internal: type-check run by `npm test` (#650), `cache_hit` in the Worker telemetry (#652). Gate: tests 1147 passed, smoke 18/18.
+
 ### Portals with one text per language (opendata.swiss) (not released)
 
 opendata.swiss stores `title: {de, en, fr, it}`. Markdown showed `[object Object]` for titles, organizations and resource names; JSON gave the dictionary where `docs/JSON-OUTPUT.md` promises a string; `ckan_find_relevant_datasets` and `ckan_group_list` with `all_fields` failed (`text.normalize is not a function`). The new `localize()` (`src/utils/multilingual.ts`) reduces these texts to one string, English else the first with a value, right after the request. The response lists the languages left out, and `ckan_find_relevant_datasets` scores all of them. It looks at the value, not at the portal, so no `portals.json` entry is needed. The dataset `description` keeps every language in `fields`.
