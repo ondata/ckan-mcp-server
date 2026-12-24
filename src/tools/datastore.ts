@@ -7,6 +7,8 @@ import { ResponseFormat, ResponseFormatSchema, CkanField } from "../types.js";
 import { makeCkanRequest, formatCkanError, CkanApiError } from "../utils/http.js";
 import { truncateText, truncateJson, addDemoFooter, formatError, jsonToolResult, sanitizeInline, safeUrlText, EMPTY_RESULT_NOTE } from "../utils/formatting.js";
 import { getDatastoreDumpUrl } from "../utils/portal-config.js";
+import { extractSourcePortal } from "../utils/url-generator.js";
+import { cleanText } from "../utils/scheming.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 const MAX_TABLE_COLUMNS = 8;
@@ -204,6 +206,38 @@ async function runDatastoreSearch(serverUrl: string, apiParams: Record<string, a
   return result;
 }
 
+const MAX_FILE_URL_LENGTH = 2000;
+
+/**
+ * The message for a 404 on a resource that exists, or null when the usual one applies.
+ * The resource can be a file outside the DataStore, or one the portal marks
+ * `datastore_active: true` without having its table (58 of 385 on dati.comune.messina.it,
+ * 2026-12-24): there, "pick a resource where `datastore_active` is true" leads nowhere.
+ */
+async function describeMissingTable(error: unknown, serverUrl: string, resourceId: string): Promise<string | null> {
+  // Without a reason of its own the 404 is not CKAN's: the address is wrong, not the resource.
+  if (!(error instanceof CkanApiError) || error.status !== 404 || !error.ckanReason) return null;
+  let resource: { datastore_active?: unknown; format?: unknown; url?: unknown };
+  try {
+    resource = await makeCkanRequest(serverUrl, "resource_show", { id: resourceId });
+  } catch {
+    return null;
+  }
+  const flag = resource.datastore_active === true ? ", although the portal marks it `datastore_active: true`" : "";
+  const format = typeof resource.format === "string" && resource.format ? ` (${sanitizeInline(cleanText(resource.format, 40))})` : "";
+  const usable = typeof resource.url === "string" && resource.url.length <= MAX_FILE_URL_LENGTH && /^https?:\/\//i.test(resource.url.trim());
+  const file = usable
+    ? `File${format}: ${safeUrlText(resource.url)} (link not checked).`
+    : "The portal gives no usable file link for it.";
+  // A harvested resource keeps its source's flag, not its table. Not probed: the host comes
+  // from the portal's data, and `ckan_list_resources` contacts it only on request.
+  const source = usable ? extractSourcePortal(resource.url as string, serverUrl) : null;
+  const elsewhere = source
+    ? ` It comes from another portal, which may have the table: try \`ckan_datastore_search\` with server_url \`${source.portalUrl}\` and resource_id \`${source.resourceId}\`.`
+    : "";
+  return `${error.message}\n→ The resource exists but has no table in the DataStore${flag}, so it cannot be queried here.${elsewhere} ${file}`;
+}
+
 export function registerDatastoreTools(server: McpServer) {
   /**
    * DataStore search
@@ -306,8 +340,10 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
           content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
         };
       } catch (error) {
+        const message = await describeMissingTable(error, params.server_url, params.resource_id)
+          ?? formatCkanError(error, "ckan_datastore_search");
         return {
-          content: [{ type: "text", text: formatError(formatCkanError(error, "ckan_datastore_search"), params.response_format === ResponseFormat.JSON) }],
+          content: [{ type: "text", text: formatError(message, params.response_format === ResponseFormat.JSON) }],
           isError: true
         };
       }
