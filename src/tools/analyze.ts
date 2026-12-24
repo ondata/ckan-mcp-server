@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanPackage, CkanField } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
+import { localize, noteLanguages } from "../utils/multilingual.js";
 import { truncateText, truncateJson, addDemoFooter, formatError, sanitizeInline } from "../utils/formatting.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -138,11 +139,11 @@ Typical workflow: ckan_analyze_datasets → ckan_datastore_search (with known fi
     },
     async (params) => {
       try {
-        const searchResult = await makeCkanRequest<PackageSearchResult>(
+        const searchResult = localize(await makeCkanRequest<PackageSearchResult>(
           params.server_url,
           'package_search',
           { q: params.q, rows: params.rows }
-        );
+        ));
 
         const datasets = searchResult.results || [];
 
@@ -180,7 +181,7 @@ Typical workflow: ckan_analyze_datasets → ckan_datastore_search (with known fi
 
         if (params.response_format === ResponseFormat.JSON) {
           return {
-            content: [{ type: "text" as const, text: truncateJson({ total: searchResult.count, datasets: analyzed }) }]
+            content: [{ type: "text" as const, text: truncateJson(noteLanguages({ total: searchResult.count, datasets: analyzed }, searchResult)) }]
           };
         }
 
@@ -191,7 +192,7 @@ Typical workflow: ckan_analyze_datasets → ckan_datastore_search (with known fi
           analyzed
         );
         return {
-          content: [{ type: "text" as const, text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text" as const, text: truncateText(addDemoFooter(noteLanguages(markdown, searchResult))) }]
         };
       } catch (error) {
         return {

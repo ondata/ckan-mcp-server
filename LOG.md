@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### Portals with one text per language (opendata.swiss) (not released)
+
+opendata.swiss stores `title: {de, en, fr, it}`. Markdown showed `[object Object]` for titles, organizations and resource names; JSON gave the dictionary where `docs/JSON-OUTPUT.md` promises a string; `ckan_find_relevant_datasets` and `ckan_group_list` with `all_fields` failed (`text.normalize is not a function`). The new `localize()` (`src/utils/multilingual.ts`) reduces these texts to one string, English else the first with a value, right after the request. The response lists the languages left out, and `ckan_find_relevant_datasets` scores all of them. It looks at the value, not at the portal, so no `portals.json` entry is needed. The dataset `description` keeps every language in `fields`.
+
 ### `ckan_datastore_search`: filters lost by the portal no longer give wrong rows (not released)
 
 donnees.montreal.ca drops `filters` on GET and answers with the whole table as if it were the filtered result: `type = Restaurant` on `28a4957d-...` gave 55,094 rows of every type, 17,213 by POST. CKAN repeats in its answer the filters it applied, so when they were sent and are not there the query is sent again by POST; if they are lost there too, the tool fails instead of showing unfiltered rows. Checked on 15 portals from the telemetry: only Montréal loses them; column-scoped `q` works everywhere it is supported. GET and POST now have separate cache entries, or the second request would read back the wrong answer. Checked: tests 1099 passed, smoke 18/18, live on Montréal, Québec (same table, same 17,213 rows) and Toronto with Node HTTP and `wrangler dev`.

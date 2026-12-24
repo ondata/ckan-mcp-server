@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
+import { localize, noteLanguages } from "../utils/multilingual.js";
 import { truncateText, formatDate, addDemoFooter, wrapUntrusted, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE } from "../utils/formatting.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -192,7 +193,7 @@ Typical workflow: ckan_group_list → ckan_group_show (inspect one) → ckan_pac
           };
         }
 
-        const result = await makeCkanRequest<any>(
+        const result = localize(await makeCkanRequest<any>(
           params.server_url,
           'group_list',
           {
@@ -201,11 +202,11 @@ Typical workflow: ckan_group_list → ckan_group_show (inspect one) → ckan_pac
             limit: params.limit,
             offset: params.offset
           }
-        );
+        ));
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactGroupList(result);
-          return jsonToolResult(compact);
+          return jsonToolResult(noteLanguages(compact, result));
         }
 
         let markdown = `# CKAN Groups\n\n`;
@@ -229,7 +230,7 @@ Typical workflow: ckan_group_list → ckan_group_show (inspect one) → ckan_pac
         }
 
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {
@@ -271,23 +272,23 @@ Typical workflow: ckan_group_show → ckan_package_show (inspect a dataset) → 
     },
     async (params) => {
       try {
-        const result = await makeCkanRequest<any>(
+        const result = localize(await makeCkanRequest<any>(
           params.server_url,
           'group_show',
           {
             id: params.id,
             include_datasets: params.include_datasets
           }
-        );
+        ));
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactGroupShow(result);
-          return jsonToolResult(compact);
+          return jsonToolResult(noteLanguages(compact, result));
         }
 
         const markdown = formatGroupShowMarkdown(result, params.server_url);
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {
@@ -332,7 +333,7 @@ Typical workflow: ckan_group_search → ckan_group_show (get details) → ckan_p
       try {
         const query = `groups:*${params.pattern}*`;
 
-        const result = await makeCkanRequest<any>(
+        const result = localize(await makeCkanRequest<any>(
           params.server_url,
           'package_search',
           {
@@ -341,7 +342,7 @@ Typical workflow: ckan_group_search → ckan_group_show (get details) → ckan_p
             'facet.field': JSON.stringify(['groups']),
             'facet.limit': 500
           }
-        );
+        ));
 
         const groupFacets = normalizeGroupFacets(result);
         const totalDatasets = result.count || 0;
@@ -358,7 +359,7 @@ Typical workflow: ckan_group_search → ckan_group_show (get details) → ckan_p
             ...(groupFacets.length === 0 ? { _note: EMPTY_RESULT_NOTE } : {})
           };
 
-          return jsonToolResult(jsonResult);
+          return jsonToolResult(noteLanguages(jsonResult, result));
         }
 
         let markdown = `# CKAN Group Search Results\n\n`;
@@ -381,7 +382,7 @@ Typical workflow: ckan_group_search → ckan_group_show (get details) → ckan_p
         }
 
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {
