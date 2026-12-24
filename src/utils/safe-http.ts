@@ -134,7 +134,7 @@ function asArrayBuffer(data: unknown): ArrayBuffer | undefined {
     return data;
   }
   if (ArrayBuffer.isView(data)) {
-    return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+    return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
   }
   return undefined;
 }
@@ -144,14 +144,11 @@ async function decodeArrayBufferText(
   encoding: string | undefined,
   maxDecompressedBytes: number
 ): Promise<string> {
-  if (encoding && typeof DecompressionStream !== "undefined") {
+  // `br` is not a DecompressionStream format: such a body is read as plain text below.
+  if (encoding && !encoding.includes("br") && typeof DecompressionStream !== "undefined") {
     try {
       const stream = new DecompressionStream(
-        encoding.includes("br")
-          ? "br"
-          : encoding.includes("deflate")
-          ? "deflate"
-          : "gzip"
+        encoding.includes("deflate") ? "deflate" : "gzip"
       );
       // Counted while decompressing: a small body can expand far past the cap.
       const decompressed = await readBoundedStream(

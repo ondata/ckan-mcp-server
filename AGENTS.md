@@ -37,7 +37,9 @@ Keep this managed block so 'openspec update' can refresh the instructions.
 
 **Install**: `npm install`
 
-**Build**: `npm run build` | `npm run build:tsc` | `npm run build:worker`
+**Build**: `npm run build` | `npm run build:worker`
+
+**Type-check**: `npm run typecheck` (also run by `npm test`)
 
 **Run**: `npm start` | `npm run dev` | `npm run watch` | `npm run dev:worker` | `npm run deploy`
 

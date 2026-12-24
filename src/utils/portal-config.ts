@@ -31,6 +31,8 @@ type PortalConfig = {
   hvd?: HvdConfig;
   sparql?: SparqlConfig;
   normalize?: string;
+  dataset_view_url?: string;
+  organization_view_url?: string;
   migrated?: PortalMigration;
 };
 

@@ -90,12 +90,12 @@ export function truncateJson(obj: unknown, limit: number = CHARACTER_LIMIT): str
  */
 export function jsonToolResult(obj: unknown, limit: number = CHARACTER_LIMIT): {
   content: { type: "text"; text: string }[];
-  structuredContent: unknown;
+  structuredContent: Record<string, unknown>;
 } {
   const text = truncateJson(obj, limit);
   return {
     content: [{ type: "text", text }],
-    structuredContent: JSON.parse(text) as unknown
+    structuredContent: JSON.parse(text) as Record<string, unknown>
   };
 }
 
@@ -103,8 +103,8 @@ export function jsonToolResult(obj: unknown, limit: number = CHARACTER_LIMIT): {
  * Cap a structured payload on its own, for tools whose text channel is Markdown
  * and therefore has no truncated JSON to derive it from.
  */
-export function cappedStructured(obj: unknown, limit: number = CHARACTER_LIMIT): unknown {
-  return JSON.parse(truncateJson(obj, limit)) as unknown;
+export function cappedStructured(obj: unknown, limit: number = CHARACTER_LIMIT): Record<string, unknown> {
+  return JSON.parse(truncateJson(obj, limit)) as Record<string, unknown>;
 }
 
 /**
@@ -194,7 +194,7 @@ export function safeUrlText(url: unknown): string {
 /**
  * Format date for display
  */
-export function formatDate(dateStr: string): string {
+export function formatDate(dateStr: string | null | undefined): string {
   try {
     if (!dateStr) {
       return 'Invalid Date';

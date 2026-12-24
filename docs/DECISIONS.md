@@ -8,11 +8,13 @@ Non-default choices made in this project — why we did X instead of the obvious
 
 **Choice**: esbuild instead of `tsc`
 
-`tsc` caused memory errors in WSL environments on large codebases. esbuild compiles in milliseconds and bundles internal modules into a single file. TypeScript (`tsconfig.json`) is kept only for editor support (LSP, type checking in IDE).
+esbuild compiles in milliseconds and bundles internal modules into a single file. It does not check types: `npm run typecheck` does, and `npm test` runs it first.
+
+Until 2026-12-24 `tsc` ran out of memory, blamed on WSL. The cause was `moduleResolution: "node"` with zod 3.25 and the MCP SDK: zod's v3 types were loaded twice (`.d.ts` and `.d.cts`), and a single `registerTool` call exhausted the heap (see modelcontextprotocol/typescript-sdk#494 and #985). With `"bundler"` the check takes about 2 s and 250 MB.
 
 External dependencies (`@modelcontextprotocol/sdk`, `axios`, `express`, `zod`) are kept external (not bundled) so they must exist in `node_modules`.
 
-`npm run build:tsc` is available as fallback but not used in CI or releases.
+`npm run build:tsc` is available as fallback but not used for releases.
 
 ---
 
