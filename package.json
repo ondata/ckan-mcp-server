@@ -16,7 +16,7 @@
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.js --external:@modelcontextprotocol/sdk --external:axios --external:express --external:zod",
     "build:tsc": "tsc",
     "typecheck": "tsc --noEmit",
-    "build:worker": "esbuild src/worker.ts --bundle --platform=browser --format=esm --outfile=dist/worker.js --target=es2022 --minify",
+    "build:worker": "esbuild src/worker.ts --bundle --platform=browser --format=esm --outfile=dist/worker.js --target=es2022 --minify --external:node:async_hooks",
     "start": "node dist/index.js",
     "dev": "npm run build && node dist/index.js",
     "dev:worker": "wrangler dev",

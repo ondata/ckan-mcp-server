@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### Worker telemetry: `cache_hit` describes the call it is logged with (not released)
+
+The value came from one module-level variable holding the last lookup of the isolate. `ckan_package_show` therefore logged the schema lookup that follows the dataset (1,534 "hits" out of 1,829 in two weeks, at 213 ms median), `ckan_find_portals` a value left by an earlier call, and concurrent calls could swap values. Lookups are now collected per call with `AsyncLocalStorage` (`src/utils/cache-telemetry.ts`): `true` when all came from the cache, `false` when at least one went out, absent when there was none. `getLastCacheHit()` removed; `node:async_hooks` is external in the Worker build (`nodejs_compat` provides it). Answers to callers do not change. Archived records keep the old values: `data/README.md` says so.
+
 ### `ckan_datastore_search` gives the whole-table CSV link (not released)
 
 From the Worker telemetry: 584 of 1,309 `ckan_datastore_search` calls in two weeks were paging, 380 in one day on one Montréal table, while CKAN serves the table at `/datastore/dump/{id}`. When more rows exist than returned, the output now gives that URL: a line at the top in Markdown, `full_table_csv_url` in JSON. It is built locally, not checked, and the text says so. It never carries the call's filters: donnees.montreal.ca ignores them on this endpoint without an error and returns every row (Toronto and open.canada.ca apply them). Of 15 portals tried, 12 return CSV; not catalogue.data.gov.bc.ca (HTML), opendata.transport.vic.gov.au (403), dados.recife.pe.gov.br (no answer). Tool description, `ckan-mcp` skill and `docs/JSON-OUTPUT.md` updated. OpenSpec change `add-datastore-dump-url`. Checked: tests 1053 passed, smoke 18/18, links followed on Montréal, Québec, open.canada.ca and Milano on Node HTTP and `wrangler dev`.
