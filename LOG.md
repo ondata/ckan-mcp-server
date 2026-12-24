@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### Type-check that works: `npm run typecheck`, run by `npm test` (not released)
+
+`tsc` ran out of memory and was avoided as a WSL limit. Cause: `moduleResolution: "node"` with zod 3.25 and the MCP SDK (one `registerTool` call with one string field exhausts a 1 GB heap; same file with `"bundler"` 0.7 s). `tsconfig.json` now uses `bundler`: 2.3 s, about 250 MB. The check then showed 44 type errors that had piled up unseen; none changed behaviour at runtime: declarations too narrow (`CkanPackage`, `PortalConfig`, `formatDate`), `structuredContent` typed `unknown`, Workers globals undeclared, an unused parameter, `br` passed to `DecompressionStream`, which never accepted it (the plain-text fallback already handled it). New `npm run typecheck`, run before `npm test` through `pretest`, so also in the release workflow. `build:tsc` no longer asks for 8 GB. Docs updated.
+
 ### `include_private` only on request; hints for 429, private datasets, SQL aliases (not released)
 
 From the Worker telemetry (2026-12-10 to 2026-12-24, 5,795 calls, 303 errors). `ckan_package_search` never worked on podatki.gov.si: it always sent `include_private`, and that portal answers 400 to the parameter, even to `false`; now it is sent only with `include_drafts: true`. New hints: 429 from the portal (46 events, all Québec) says to wait and send calls one at a time, and so does our own rate limiter; a 403 on `package_show` with CKAN's own reason (39 events, same ids retried three times) says the dataset is not public there; SQL syntax errors also say to write aliases with `AS` (`COUNT(*) rows` fails). Checked: tests 1039 passed, smoke 18/18; Node HTTP and `wrangler dev`: podatki.gov.si `vozila` 54 (400 before), dati.gov.it `ambiente` 16,382 as on the portal, 403 and alias hints on Québec. The 429 hint is covered by unit tests only.

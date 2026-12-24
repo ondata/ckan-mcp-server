@@ -56,7 +56,7 @@ Before opening a PR:
 - [ ] All tests pass: `npm test`
 - [ ] Build succeeds: `npm run build`
 
-`npm run build` uses esbuild and takes milliseconds. **Do not run `build:tsc`** — it is a fallback for editor type-checking only, and it routinely exhausts the heap on some setups (WSL in particular). It is not a gate: nothing in CI runs it, and no PR is expected to pass it.
+`npm run build` uses esbuild and takes milliseconds. It does not check types: `npm run typecheck` does, in about 2 seconds, and `npm test` runs it first. A PR is expected to pass it.
 
 ### Responding to review comments
 

@@ -114,7 +114,7 @@ The project uses **esbuild** for compilation and **vitest** for testing:
 - **Tests**: 191 tests (unit + integration) with 100% success rate
 - **Coverage**: ~39% overall (utils: 98%, tools: 15-20%) - available via vitest with v8 coverage engine
 
-The `build:tsc` script is available as a fallback but can cause memory issues in some environments (particularly WSL). Always use `npm run build` which uses esbuild.
+Always build with `npm run build` (esbuild). esbuild does not check types: `npm run typecheck` does (about 2 s, 250 MB), and `npm test` runs it first through `pretest`. `npx vitest` skips it. Keep `moduleResolution: "bundler"` in `tsconfig.json`: with `"node"`, zod 3.25 and the MCP SDK, a single `registerTool` call makes the type-check run out of memory.
 
 The esbuild build bundles all internal modules but keeps external dependencies (`@modelcontextprotocol/sdk`, `axios`, `express`, `zod`) as external, so they must be present in `node_modules`.
 
@@ -297,7 +297,7 @@ Common query examples are documented in `EXAMPLES.md`.
 
 The project uses ES2022 as target and module system.
 
-**Note**: `tsconfig.json` is present mainly for editor support (IDE, LSP). The actual compilation uses esbuild which ignores most TypeScript options to maximize speed.
+**Note**: `tsconfig.json` is used by editors (IDE, LSP) and by `npm run typecheck`. The actual compilation uses esbuild which ignores most TypeScript options to maximize speed.
 
 TypeScript configuration (for IDE):
 - Output in `dist/` directory

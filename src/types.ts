@@ -25,11 +25,14 @@ export interface CkanTag {
   id?: string;
   name: string;
   display_name?: string;
+  /** Spelling used by the old data.europa.eu API. */
+  'display-name'?: string;
 }
 
 export interface CkanResource {
   id: string;
   name?: string;
+  description?: string;
   url?: string;
   format?: string;
   mimetype?: string;
@@ -49,7 +52,12 @@ export interface CkanPackage {
   metadata_created?: string;
   metadata_modified?: string;
   score?: number;
-  organization?: { name: string; title?: string };
+  organization?: { id?: string; name: string; title?: string };
+  owner_org?: string;
+  issued?: string;
+  modified?: string;
+  groups?: { name: string; title?: string }[];
+  extras?: { key: string; value: unknown }[];
   tags?: CkanTag[];
   resources?: CkanResource[];
   /** DCAT-AP_IT dct:rightsHolder — actual owner of the dataset (may differ from organization/catalog). */

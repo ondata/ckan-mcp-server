@@ -611,7 +611,7 @@ export async function makeCkanRequest<T>(
           // Re-validate every redirect hop: Node skips the agent's `lookup` for IP
           // literals, so a public host 302-ing to e.g. 169.254.169.254 would otherwise
           // be followed. Also enforces CKAN_ALLOWED_DOMAINS on redirect targets.
-          beforeRedirect: (redirectOptions: { href: string }) => {
+          beforeRedirect: (redirectOptions: Record<string, any>) => {
             assertRedirectKeepsPrivateExemption(hopHostname, redirectOptions.href);
             hopHostname = new URL(redirectOptions.href).hostname;
             validateServerUrl(redirectOptions.href);

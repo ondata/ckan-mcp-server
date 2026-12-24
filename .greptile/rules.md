@@ -47,5 +47,5 @@ New code interpolating portal-controlled strings into markdown structure should 
 ## Project conventions
 
 - English everywhere: code, comments, `LOG.md`, commit messages, PR descriptions. No exceptions.
-- Build is `npm run build` (esbuild). `build:tsc` exists as a fallback and runs out of memory under WSL — do not suggest it.
+- Build is `npm run build` (esbuild). Types are checked by `npm run typecheck`, which `npm test` runs first. Do not suggest `build:tsc` as the build.
 - README files must use absolute GitHub URLs; npm cannot resolve relative paths from the tarball.

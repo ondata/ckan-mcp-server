@@ -153,7 +153,7 @@ function filterPortals(
     .slice(0, params.limit);
 }
 
-function formatMarkdown(portals: DatashadesPortal[], total: number, limit: number, staleFrom?: string): string {
+function formatMarkdown(portals: DatashadesPortal[], total: number, staleFrom?: string): string {
   const staleSuffix = staleFrom ? `\n\n(portal list from ${staleFrom}, datashades.info did not answer)` : "";
   if (portals.length === 0) return `No CKAN portals found matching the given filters.${staleSuffix}`;
 
@@ -253,7 +253,7 @@ Typical workflow: ckan_find_portals (discover portal URL) → ckan_status_show (
           return jsonToolResult(payload);
         }
 
-        const markdown = formatMarkdown(results, active.length, params.limit, staleFrom);
+        const markdown = formatMarkdown(results, active.length, staleFrom);
 
         // Text channel is Markdown, so cap the structured payload on its own. The 50-result
         // limit bounds the number of entries, not their size: titles and URLs come from

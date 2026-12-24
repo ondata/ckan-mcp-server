@@ -12,7 +12,7 @@ Exposes MCP tools for:
 ## Tech Stack
 - **TypeScript** (ES2022 target)
 - **Node.js**
-- **esbuild** - ultra-fast build system (preferred over tsc for memory efficiency)
+- **esbuild** - ultra-fast build system (does not check types: `npm run typecheck` does)
 - **@modelcontextprotocol/sdk** - official MCP SDK
 - **axios** - HTTP client for CKAN API calls
 - **zod** - schema validation for tool inputs
@@ -73,7 +73,7 @@ Exposes MCP tools for:
 ## Important Constraints
 
 ### Environment
-- **WSL considerations** - memory constraints require esbuild instead of tsc
+- `npm run typecheck` checks types; `npm test` runs it first
 - Always use `npm run build` (esbuild) not `npm run build:tsc`
 - esbuild bundles internal modules but keeps external deps as-is
 
