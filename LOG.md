@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### Portals with one text per language (opendata.swiss) (not released)
+
+opendata.swiss stores `title: {de, en, fr, it}`. Markdown showed `[object Object]` for titles, organizations and resource names; JSON gave the dictionary where `docs/JSON-OUTPUT.md` promises a string; `ckan_find_relevant_datasets` and `ckan_group_list` with `all_fields` failed (`text.normalize is not a function`). The new `localize()` (`src/utils/multilingual.ts`) reduces these texts to one string, English else the first with a value, right after the request. It looks at the value, not at the portal, so no `portals.json` entry is needed. The dataset `description` keeps every language in `fields`.
+
 ### License read from the resources; Markdown "no data" note only when nothing is found (#604, not released)
 
 DCAT puts the license on the distribution (mandatory in DCAT-AP_IT and DCAT-AP.de), but the server showed only CKAN's dataset field: every dataset of govdata.de and opendata.swiss looked unlicensed, and so did 895 on dati.gov.it. `ckan_package_show` and `ckan_list_resources` now show the license of each resource, `license_declared`, and a warning when neither level declares a known one. If `license_id` and `license` differ both are shown (20 resources in a sample of 200 datasets on dati.gov.it: CC BY 4.0 against CC BY-SA 2.0). New `src/utils/license.ts`. In Markdown, an empty page of a result that has data (`rows: 0`, `limit: 0`, SQL `LIMIT 0`, a format filter) no longer says that no data was found.

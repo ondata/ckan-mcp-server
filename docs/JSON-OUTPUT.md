@@ -12,6 +12,10 @@ Error paths respect the requested format too: with `response_format: "json"` a f
 
 `structuredContent`, where present, carries the **same capped payload** as the text: it is the parsed form of the truncated JSON, so the two channels cannot disagree and `_truncated`/`_original_count` reach structured readers too. Tools whose text channel is Markdown — `ckan_status_show`, and `ckan_find_portals` in its default `markdown` format — have no truncated JSON to derive the structured payload from, so they cap it on its own via `cappedStructured()`. The only responses outside the cap are the `all_fields=false` branches of `ckan_organization_list`/`ckan_group_list`, which return a single integer count and have nothing to shrink.
 
+## One text per language
+
+Some portals (opendata.swiss) store one text per language where CKAN has a string. Titles, names and descriptions of datasets, resources, organizations and groups are reduced to one string in every format: English, else the first language with a value. For the other languages, read `api_json_url`, or `fields` in `ckan_package_show`.
+
 ## Notes from the server (`_note`)
 
 `_note` (string) is written by this server, never by the portal, and is present only in the cases below (joined by a space when more than one applies):

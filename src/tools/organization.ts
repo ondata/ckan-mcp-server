@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanOrganization } from "../types.js";
 import { makeCkanRequest, formatCkanError, CkanApiError } from "../utils/http.js";
+import { localize } from "../utils/multilingual.js";
 import { truncateText, formatDate, addDemoFooter, wrapUntrusted, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE } from "../utils/formatting.js";
 import { getOrganizationViewUrl } from "../utils/url-generator.js";
 import { stripAccents } from "../utils/search.js";
@@ -170,7 +171,7 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
         // Normal case: list organizations
         let result: any;
         try {
-          result = await makeCkanRequest<any>(
+          result = localize(await makeCkanRequest<any>(
             params.server_url,
             'organization_list',
             {
@@ -179,10 +180,10 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
               limit: params.limit,
               offset: params.offset
             }
-          );
+          ));
         } catch (error) {
           if (error instanceof CkanApiError && error.status === 500) {
-            const searchResult = await makeCkanRequest<any>(
+            const searchResult = localize(await makeCkanRequest<any>(
               params.server_url,
               'package_search',
               {
@@ -190,7 +191,7 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
                 'facet.field': JSON.stringify(['organization']),
                 'facet.limit': -1
               }
-            );
+            ));
 
             const items = searchResult.search_facets?.organization?.items || [];
             const sortValue = params.sort?.toLowerCase() ?? 'name asc';
@@ -308,7 +309,7 @@ Typical workflow: ckan_organization_show → ckan_package_show (inspect a datase
     },
     async (params) => {
       try {
-        const result = await makeCkanRequest<any>(
+        const result = localize(await makeCkanRequest<any>(
           params.server_url,
           'organization_show',
           {
@@ -316,7 +317,7 @@ Typical workflow: ckan_organization_show → ckan_package_show (inspect a datase
             include_datasets: params.include_datasets,
             include_users: params.include_users
           }
-        );
+        ));
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactOrganizationShow(result, params.server_url);
@@ -382,7 +383,7 @@ Typical workflow: ckan_organization_search → ckan_organization_show (get detai
         const query = `organization:*${stripAccents(params.pattern.toLowerCase())}*`;
 
         // Search using package_search with faceting
-        const result = await makeCkanRequest<any>(
+        const result = localize(await makeCkanRequest<any>(
           params.server_url,
           'package_search',
           {
@@ -391,7 +392,7 @@ Typical workflow: ckan_organization_search → ckan_organization_show (get detai
             'facet.field': JSON.stringify(['organization']),
             'facet.limit': 500
           }
-        );
+        ));
 
         // Extract organization facets
         const orgFacets = result.search_facets?.organization?.items || [];

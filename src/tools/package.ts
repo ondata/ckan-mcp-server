@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanTag, CkanResource, CkanPackage } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
+import { localize } from "../utils/multilingual.js";
 import { recordSearchResults, type AccentRetry } from "../utils/search-telemetry.js";
 import { readResourceLicense, licenseStatus } from "../utils/license.js";
 import { truncateText, truncateJson, formatDate, formatBytes, addDemoFooter, wrapUntrusted, safeUrlText, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE, UNCHECKED_URLS_NOTE } from "../utils/formatting.js";
@@ -1094,11 +1095,11 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
           apiParams['facet.limit'] = params.facet_limit;
         }
 
-        let result = await makeCkanRequest<any>(
+        let result = localize(await makeCkanRequest<any>(
           params.server_url,
           'package_search',
           apiParams
-        );
+        ));
 
         let accentFallbackUsed = false;
         let accentRetry: AccentRetry | undefined;
@@ -1113,11 +1114,11 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
             // parser that ignores booleans.
             parserOverride
           );
-          const fallbackResult = await makeCkanRequest<any>(
+          const fallbackResult = localize(await makeCkanRequest<any>(
             params.server_url,
             'package_search',
             { ...apiParams, q: convertNowForExtraFields(strippedEffective) }
-          );
+          ));
           if (fallbackResult.count > 0) {
             result = fallbackResult;
             accentFallbackUsed = true;
@@ -1374,7 +1375,7 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
         const strictEligible =
           !effectiveQuery.includes(":") && !hasExplicitBooleanOperator(params.query);
         const fetchCandidates = (extra: Record<string, unknown>) =>
-          makeCkanRequest<any>(params.server_url, 'package_search', { q: effectiveQuery, rows, start: 0, ...extra });
+          makeCkanRequest<any>(params.server_url, 'package_search', { q: effectiveQuery, rows, start: 0, ...extra }).then(localize);
 
         // `mm` is on CKAN's parameter whitelist, but a portal that rejects it must not
         // take the whole tool down: the strict pass is an improvement, not a dependency.
@@ -1558,14 +1559,14 @@ Typical workflow: ckan_package_show → pick a resource with datastore_active=tr
     },
     async (params) => {
       try {
-        const result = await makeCkanRequest<any>(
+        const result = localize(await makeCkanRequest<any>(
           params.server_url,
           'package_show',
           {
             id: params.id,
             include_tracking: params.include_tracking
           }
-        );
+        ));
 
         const schema = await getDatasetSchema(params.server_url, result.type || 'dataset');
 
@@ -1654,11 +1655,11 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
     },
     async (params) => {
       try {
-        const result = await makeCkanRequest<any>(
+        const result = localize(await makeCkanRequest<any>(
           params.server_url,
           'package_show',
           { id: params.id }
-        );
+        ));
 
         const resources = Array.isArray(result.resources) ? result.resources : [];
         const formatFilter = params.format_filter?.toUpperCase();
