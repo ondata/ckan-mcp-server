@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanTag, CkanResource, CkanPackage } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
 import { recordSearchResults, type AccentRetry } from "../utils/search-telemetry.js";
+import { readResourceLicense, licenseStatus } from "../utils/license.js";
 import { truncateText, truncateJson, formatDate, formatBytes, addDemoFooter, wrapUntrusted, safeUrlText, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE, UNCHECKED_URLS_NOTE } from "../utils/formatting.js";
 import { getDatasetSchema, renderSchemaFields, formatFieldsMarkdown, type RenderedField } from "../utils/scheming.js";
 import { getDatasetViewUrl, extractSourcePortal } from "../utils/url-generator.js";
@@ -516,7 +517,7 @@ export const formatPackageShowMarkdown = (result: CkanPackage, serverUrl: string
   if (result.author_email) markdown += `- **Author Email**: ${sanitizeInline(result.author_email)}\n`;
   if (result.maintainer) markdown += `- **Maintainer**: ${sanitizeInline(result.maintainer)}\n`;
   if (result.maintainer_email) markdown += `- **Maintainer Email**: ${sanitizeInline(result.maintainer_email)}\n`;
-  markdown += `- **License**: ${sanitizeInline(result.license_title || result.license_id || 'Not specified')}\n`;
+  markdown += `- **License**: ${sanitizeInline(result.license_title || result.license_id || 'Not specified on the dataset')}\n`;
   markdown += `- **State**: ${sanitizeInline(result.state)}\n`;
   markdown += `- **Created**: ${formatDate(result.metadata_created)}\n`;
   if (result.issued) {
@@ -550,6 +551,8 @@ export const formatPackageShowMarkdown = (result: CkanPackage, serverUrl: string
     markdown += `- **Temporal Coverage (dct:temporal)**: ${sanitizeInline(spans.join("; "))}\n`;
   }
   markdown += `\n`;
+  const { warning: licenseWarning } = licenseStatus(result);
+  if (licenseWarning) markdown += `> **Note**: ${licenseWarning}\n\n`;
 
   if (result.organization) {
     markdown += `## Organization\n\n`;
@@ -583,6 +586,8 @@ export const formatPackageShowMarkdown = (result: CkanPackage, serverUrl: string
       markdown += `- **Format**: ${sanitizeInline(resource.format || 'Unknown')}\n`;
       if (resource.description) markdown += `- **Description**:\n\n${wrapUntrusted(resource.description)}\n\n`;
       markdown += `- **URL**: ${safeUrlText(resource.url)}\n`;
+      const { license, license_url } = readResourceLicense(resource);
+      if (license) markdown += `- **License**: ${sanitizeInline(license)}${license_url ? ` (${sanitizeInline(license_url)})` : ''}\n`;
       const accessServices = parseAccessServices(resource);
       const accessEndpoints = extractServiceEndpoints(accessServices);
       if (accessEndpoints.length > 0) {
@@ -786,6 +791,8 @@ export const shownFieldNames = (result: CkanPackage, format: ResponseFormat): Se
 };
 
 export function compactPackageShow(result: CkanPackage, serverUrl?: string): object {
+  const { license_declared, warning } = licenseStatus(result);
+  const notes = [warning, (result.resources || []).some((r: CkanResource) => r.url) ? UNCHECKED_URLS_NOTE : null].filter(Boolean);
   return {
     id: result.id,
     name: result.name,
@@ -798,6 +805,7 @@ export function compactPackageShow(result: CkanPackage, serverUrl?: string): obj
     tags: (result.tags || []).map((t: CkanTag) => t.name),
     state: result.state,
     license_title: result.license_title || result.license_id || null,
+    license_declared,
     metadata_created: result.metadata_created,
     metadata_modified: result.metadata_modified,
     issued: result.issued || null,
@@ -816,13 +824,14 @@ export function compactPackageShow(result: CkanPackage, serverUrl?: string): obj
       name: r.name || null,
       format: r.format || null,
       url: r.url || null,
+      ...readResourceLicense(r),
       size: r.size || null,
       datastore_active: r.datastore_active ?? null,
       created: r.created || null,
       last_modified: r.last_modified || null,
       ...(serverUrl ? { api_json_url: `${getPortalActionBase(serverUrl)}/resource_show?id=${r.id}` } : {})
     })),
-    ...((result.resources || []).some((r: CkanResource) => r.url) ? { _note: UNCHECKED_URLS_NOTE } : {}),
+    ...(notes.length > 0 ? { _note: notes.join(' ') } : {}),
     ...(serverUrl ? {
       view_url: getDatasetViewUrl(serverUrl, result),
       api_json_url: `${getPortalActionBase(serverUrl)}/package_show?id=${result.id}`
@@ -1214,6 +1223,8 @@ ${hvdNote}`;
             markdown += `- **Modified**: ${formatDate(pkg.metadata_modified)}\n`;
             markdown += `- **Link**: ${getDatasetViewUrl(params.server_url, pkg)}\n\n`;
           }
+        } else if (result.count > 0) {
+          markdown += `No datasets on this page: ${result.count} match the query.\n`;
         } else {
           markdown += `No datasets found matching your query.\n`;
           markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
@@ -1660,6 +1671,8 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
           size: string | null;
           datastore_active: boolean;
           url: string | null;
+          license: string | null;
+          license_url?: string;
           source_datastore_active?: boolean;
           source_portal_url?: string | null;
         }[] = resources
@@ -1672,7 +1685,8 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
               format: r.format || "Unknown",
               size: r.size ? formatBytes(r.size) : null,
               datastore_active: r.datastore_active === true,
-              url: effectiveUrl
+              url: effectiveUrl,
+              ...readResourceLicense(r)
             };
           });
 
@@ -1695,7 +1709,12 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
           );
         }
 
+        const { license_declared, warning: licenseWarning } = licenseStatus(result);
+
         if (params.response_format === ResponseFormat.JSON) {
+          const notes = resources.length === 0
+            ? [EMPTY_RESULT_NOTE]
+            : [licenseWarning, summary.some((r) => r.url) ? UNCHECKED_URLS_NOTE : null].filter(Boolean);
           const payload = {
             dataset_id: result.id,
             dataset_name: result.name,
@@ -1703,10 +1722,10 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
             total_resources: resources.length,
             filtered_resources: summary.length,
             format_filter: formatFilter ?? null,
+            license_title: result.license_title || result.license_id || null,
+            license_declared,
             resources: summary,
-            ...(resources.length === 0
-              ? { _note: EMPTY_RESULT_NOTE }
-              : summary.some((r) => r.url) ? { _note: UNCHECKED_URLS_NOTE } : {})
+            ...(notes.length > 0 ? { _note: notes.join(' ') } : {})
           };
           return jsonToolResult(payload);
         }
@@ -1716,16 +1735,19 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
         markdown += `**Dataset**: \`${sanitizeInline(result.name)}\` (\`${sanitizeInline(result.id)}\`)\n`;
         markdown += `**Total Resources**: ${resources.length}`;
         if (formatFilter) {
-          markdown += ` (showing ${summary.length} ${formatFilter})`;
+          markdown += ` (showing ${summary.length} ${sanitizeInline(formatFilter)})`;
         }
-        markdown += `\n\n`;
+        markdown += `\n**Dataset License**: ${sanitizeInline(result.license_title || result.license_id || 'Not specified on the dataset')}\n\n`;
+        if (licenseWarning && resources.length > 0) markdown += `> **Note**: ${licenseWarning}\n\n`;
 
-        if (summary.length === 0) {
+        if (summary.length === 0 && resources.length > 0) {
+          markdown += `No resource has format ${sanitizeInline(formatFilter)}: the dataset has ${resources.length} in other formats.\n`;
+        } else if (summary.length === 0) {
           markdown += `No resources found in this dataset.\n`;
           markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
         } else {
-          markdown += `| Name | Format | Size | DataStore | ID |\n`;
-          markdown += `| --- | --- | --- | --- | --- |\n`;
+          markdown += `| Name | Format | Size | DataStore | License | ID |\n`;
+          markdown += `| --- | --- | --- | --- | --- | --- |\n`;
 
           // Neutralize portal-controlled names so they cannot break the table
           // structure or inject markdown (GHSA-c499).
@@ -1734,7 +1756,8 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
             const clipped = r.name.length > 40 ? r.name.substring(0, 37) + '...' : r.name;
             const ds = r.datastore_active ? 'Yes' : 'No';
             const size = r.size || '-';
-            markdown += `| ${cell(clipped)} | ${cell(r.format)} | ${size} | ${ds} | \`${sanitizeInline(r.id)}\` |\n`;
+            const license = r.license ? cell(r.license_url ? `${r.license} (${r.license_url})` : r.license) : '-';
+            markdown += `| ${cell(clipped)} | ${cell(r.format)} | ${size} | ${ds} | ${license} | \`${sanitizeInline(r.id)}\` |\n`;
           }
 
           const dsResources = summary.filter((r) => r.datastore_active);

@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### License read from the resources; Markdown "no data" note only when nothing is found (#604, not released)
+
+DCAT puts the license on the distribution (mandatory in DCAT-AP_IT and DCAT-AP.de), but the server showed only CKAN's dataset field: every dataset of govdata.de and opendata.swiss looked unlicensed, and so did 895 on dati.gov.it. `ckan_package_show` and `ckan_list_resources` now show the license of each resource, `license_declared`, and a warning when neither level declares a known one. If `license_id` and `license` differ both are shown (20 resources in a sample of 200 datasets on dati.gov.it: CC BY 4.0 against CC BY-SA 2.0). New `src/utils/license.ts`. In Markdown, an empty page of a result that has data (`rows: 0`, `limit: 0`, SQL `LIMIT 0`, a format filter) no longer says that no data was found.
+
 ### `ckan_find_portals` reads a small daily list (not released)
 
 It downloaded the whole datashades.info registry, 22 MB without compression: 41 of 63 calls on the Worker took over 1 s, about 5 s median, and the 6 h cache rarely helped (14 of 15 calls slow when the previous one was 1 to 6 hours earlier). A daily GitHub Action (`update-portal-list.yml`) now writes `data/ckan_portals.json`, 945 active portals in 30 KB compressed, and the tool reads it from `raw.githubusercontent.com`. Order: daily copy up to 7 days old, registry, last good list in the cache, older copy. The answer gives the date of the list (`list_date` in JSON). The script refuses an empty or halved registry. For a host listed more than once the kept entry no longer depends on the order: one with datasets, then https, then more datasets (sorting the copy had turned catalogue.data.wa.gov.au from 2,933 datasets into a wrong address with 0). OpenSpec change `add-portal-list-snapshot`. The two injection tests for this tool now build a new `Response` per request: one of them would have passed on an error message.

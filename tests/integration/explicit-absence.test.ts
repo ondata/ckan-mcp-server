@@ -13,7 +13,7 @@ import { EMPTY_RESULT_NOTE, UNCHECKED_URLS_NOTE } from "../../src/utils/formatti
 vi.mock("axios");
 
 const SERVER = "https://www.dati.gov.it/opendata";
-const DATASET = { id: "d1", name: "d1", title: "D1", state: "active", resources: [] as unknown[] };
+const DATASET = { id: "d1", name: "d1", title: "D1", state: "active", license_id: "cc-by", resources: [] as unknown[] };
 const RESOURCE = { id: "r1", name: "R1", format: "CSV", url: "https://example.org/r1.csv" };
 
 const portalAnswers = (result: unknown) => vi.mocked(axios.get).mockResolvedValue({ data: { success: true, result } });
