@@ -1,0 +1,30 @@
+name: Update Portal List
+
+on:
+  schedule:
+    - cron: "30 3 * * *"  # 03:30 UTC daily
+  workflow_dispatch:       # manual trigger
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the portal list
+        run: node scripts/portal_list_snapshot.mjs
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ckan_portals.json
+          git diff --cached --quiet || git commit -m "chore(data): update portal list $(date -u +%Y-%m-%d)"
+          git push

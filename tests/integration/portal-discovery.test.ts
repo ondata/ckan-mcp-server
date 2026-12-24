@@ -16,6 +16,13 @@ const portal = (href: string, title: string, country: string) => ({
   status: "active"
 });
 
+const SNAPSHOT_URL = "https://raw.githubusercontent.com/ondata/ckan-mcp-server/main/data/ckan_portals.json";
+
+/** Stubs fetch for the registry; the daily copy is missing unless a test provides it. */
+function stubFetch(registry: (url: string) => unknown, snapshot: () => unknown = () => new Response("", { status: 404 })) {
+  vi.stubGlobal("fetch", (url: unknown) => String(url) === SNAPSHOT_URL ? snapshot() : registry(String(url)));
+}
+
 async function callFindPortals(args: Record<string, unknown>) {
   const server = new McpServer({ name: "test", version: "0.0.0" });
   registerPortalDiscoveryTools(server);
@@ -43,7 +50,7 @@ describe("ckan_find_portals", () => {
         portal("https://open.canada.ca/data", "Open Canada", "Canada")
       ] }), { status: 200, headers: { "content-type": "application/json" } })
     );
-    vi.stubGlobal("fetch", fetchMock);
+    stubFetch(fetchMock);
 
     const result = await callFindPortals({ country: "Italy" });
 
@@ -57,7 +64,7 @@ describe("ckan_find_portals", () => {
   // 2026-11-15): the language filter crashed on them, for every language.
   it("filters by language when a portal has no locale", async () => {
     const noLocale = { ...portal("https://ckan.example.org", "No locale", "Italy"), SiteInfo: { site_title: "No locale", locale_default: null } };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+    stubFetch(vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ portals: [
         noLocale,
         portal("https://dati.comune.milano.it", "Open Data Comune di Milano", "Italy")
@@ -72,7 +79,7 @@ describe("ckan_find_portals", () => {
   });
 
   it("reports a non-2xx registry answer as an error", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("down", { status: 503, statusText: "Service Unavailable" })));
+    stubFetch(vi.fn().mockResolvedValue(new Response("down", { status: 503, statusText: "Service Unavailable" })));
 
     const result = await callFindPortals({ country: "Italy" });
 
@@ -88,7 +95,7 @@ describe("ckan_find_portals", () => {
     ] }), { status: 200, headers: { "content-type": "application/json" } });
 
     it("json returns the portal list as parseable JSON", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(registry()));
+      stubFetch(vi.fn().mockResolvedValue(registry()));
 
       const result = await callFindPortals({ country: "Italy", response_format: "json" }) as Awaited<ReturnType<typeof callFindPortals>> & { structuredContent?: unknown };
 
@@ -100,7 +107,7 @@ describe("ckan_find_portals", () => {
     });
 
     it("markdown keeps the table", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(registry()));
+      stubFetch(vi.fn().mockResolvedValue(registry()));
 
       const result = await callFindPortals({ country: "Italy", response_format: "markdown" });
 
@@ -109,7 +116,7 @@ describe("ckan_find_portals", () => {
     });
 
     it("json errors stay JSON", async () => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("down", { status: 503, statusText: "Service Unavailable" })));
+      stubFetch(vi.fn().mockResolvedValue(new Response("down", { status: 503, statusText: "Service Unavailable" })));
 
       const result = await callFindPortals({ country: "Italy", response_format: "json" });
 
@@ -142,7 +149,7 @@ describe("ckan_find_portals", () => {
     // (telemetry 2026-10-04 to 2026-11-04). Filters change, the list does not.
     it("downloads the registry once for calls with different filters", async () => {
       const fetchMock = vi.fn().mockImplementation(async () => registry());
-      vi.stubGlobal("fetch", fetchMock);
+      stubFetch(fetchMock);
 
       const italy = await callFindPortals({ country: "Italy" });
       const canada = await callFindPortals({ country: "Canada" });
@@ -157,7 +164,7 @@ describe("ckan_find_portals", () => {
     it("downloads every time when the cache is disabled", async () => {
       process.env.CKAN_CACHE_ENABLED = "false";
       const fetchMock = vi.fn().mockImplementation(async () => registry());
-      vi.stubGlobal("fetch", fetchMock);
+      stubFetch(fetchMock);
 
       await callFindPortals({ country: "Italy" });
       await callFindPortals({ country: "Italy" });
@@ -172,7 +179,7 @@ describe("ckan_find_portals", () => {
       const fetchMock = vi.fn()
         .mockResolvedValueOnce(registry())
         .mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
-      vi.stubGlobal("fetch", fetchMock);
+      stubFetch(fetchMock);
 
       const fresh = await callFindPortals({ country: "Italy" });
       expect(fresh.isError).toBeFalsy();
@@ -205,7 +212,7 @@ describe("ckan_find_portals", () => {
       const fetchMock = vi.fn()
         .mockResolvedValueOnce(registry())
         .mockImplementation(async () => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }));
-      vi.stubGlobal("fetch", fetchMock);
+      stubFetch(fetchMock);
 
       await callFindPortals({ country: "Italy" });
       now += 7 * 3600 * 1000;
@@ -221,10 +228,7 @@ describe("ckan_find_portals", () => {
     });
 
     it("fails when fetch rejects and no last good copy exists", async () => {
-      vi.stubGlobal(
-        "fetch",
-        vi.fn().mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"))
-      );
+      stubFetch(vi.fn().mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError")));
 
       const result = await callFindPortals({ country: "Italy" });
 
@@ -234,7 +238,7 @@ describe("ckan_find_portals", () => {
 
     it("shares one in-flight fetch across concurrent calls during a refresh", async () => {
       const fetchMock = vi.fn().mockImplementation(async () => registry());
-      vi.stubGlobal("fetch", fetchMock);
+      stubFetch(fetchMock);
 
       const [italy, canada] = await Promise.all([
         callFindPortals({ country: "Italy" }),
@@ -244,6 +248,68 @@ describe("ckan_find_portals", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(italy.content[0].text).toContain("dati.comune.milano.it");
       expect(canada.content[0].text).toContain("open.canada.ca");
+    });
+  });
+
+  // The registry is 22 MB and takes about 5 s; the copy a GitHub Action builds every day is 30 KB.
+  describe("daily copy", () => {
+    const originalEnv = process.env.CKAN_CACHE_ENABLED;
+    const copy = (fetched_at: unknown) => () => new Response(JSON.stringify({ source: "x", fetched_at, portals: [
+      portal("https://copy.example.org", "From the copy", "Italy")
+    ] }));
+    const registry = () => vi.fn(async () => new Response(JSON.stringify({ portals: [
+      portal("https://registry.example.org", "From the registry", "Italy")
+    ] })));
+
+    beforeEach(() => {
+      __resetCacheForTests();
+      process.env.CKAN_CACHE_ENABLED = "true";
+      vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-24T12:00:00Z"));
+    });
+
+    afterEach(() => {
+      if (originalEnv === undefined) delete process.env.CKAN_CACHE_ENABLED;
+      else process.env.CKAN_CACHE_ENABLED = originalEnv;
+      __resetCacheForTests();
+    });
+
+    it("answers from it, with its date, without contacting datashades.info", async () => {
+      const datashades = registry();
+      stubFetch(datashades, copy("2026-12-23"));
+
+      const md = await callFindPortals({ country: "Italy" });
+      const json = JSON.parse((await callFindPortals({ country: "Italy", response_format: "json" })).content[0].text);
+
+      expect(datashades).not.toHaveBeenCalled();
+      expect(md.content[0].text).toContain("copy.example.org");
+      expect(md.content[0].text).toContain("portal list from 2026-12-23");
+      expect(md.content[0].text).not.toContain("did not answer");
+      expect(json.portals[0].url).toBe("https://copy.example.org");
+      expect(json.list_date).toBe("2026-12-23");
+      expect(json).not.toHaveProperty("note");
+    });
+
+    it.each([
+      ["is missing", () => new Response("", { status: 404 })],
+      ["cannot be reached", () => Promise.reject(new Error("fetch failed"))],
+      ["is not JSON", () => new Response("<html>")],
+      ["has no date", copy(undefined)],
+      ["has an invalid date", copy("soon")],
+      ["has no portals", () => new Response(JSON.stringify({ fetched_at: "2026-12-23", portals: [] }))],
+      ["is more than 7 days old", copy("2026-12-16")]
+    ])("reads the registry when it %s", async (_label, snapshot) => {
+      stubFetch(registry(), snapshot);
+      const text = (await callFindPortals({ country: "Italy" })).content[0].text;
+      expect(text).toContain("registry.example.org");
+      expect(text).toContain("portal list from 2026-12-24");
+    });
+
+    it("is used even when old, if datashades.info does not answer", async () => {
+      stubFetch(vi.fn().mockRejectedValue(new Error("fetch failed")), copy("2026-12-01"));
+      const result = await callFindPortals({ country: "Italy" });
+      expect(result.isError).toBeFalsy();
+      expect(result.content[0].text).toContain("copy.example.org");
+      expect(result.content[0].text).toContain("portal list from 2026-12-01, datashades.info did not answer");
     });
   });
 });

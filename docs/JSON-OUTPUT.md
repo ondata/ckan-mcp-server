@@ -285,7 +285,7 @@ These tools already return minimal JSON and were not changed:
 - `ckan_analyze_datasets` — statistical summary
 - `ckan_catalog_stats` — aggregate counts
 - `ckan_status_show` — portal status
-- `ckan_find_portals` — `{portals: [{url, title, country, version, datasets, locale, has_datastore}]}`, the same object as its `structuredContent` (`response_format` accepted since 2026-11-17)
+- `ckan_find_portals` — `{portals: [{url, title, country, version, datasets, locale, has_datastore}], list_date}`, plus `note` when only an older list was available, the same object as its `structuredContent` (`response_format` accepted since 2026-11-17)
 
 ## ckan_find_relevant_datasets
 

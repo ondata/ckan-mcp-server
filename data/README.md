@@ -109,3 +109,15 @@ Timestamp of the last successful telemetry fetch, used by the archiver script to
 | Field | Type | Description |
 |-------|------|-------------|
 | `last_run_ms` | integer | Unix timestamp in milliseconds of the last fetch |
+
+---
+
+## ckan_portals.json
+
+The active CKAN portals of the [datashades.info](https://datashades.info/portals) registry, reduced to the fields `ckan_find_portals` reads. The full registry is 22 MB; this file is about 240 KB.
+
+**Source**: [datashades.info API](https://datashades.info/api/portal/list)
+**Update**: daily at 03:30 UTC via `.github/workflows/update-portal-list.yml`
+**Script**: `scripts/portal_list_snapshot.mjs`, which keeps the previous file when the registry does not answer, is empty, or has lost more than half of its portals
+
+`fetched_at` is the day the registry was read; `portals` holds the registry's own fields, unchanged.

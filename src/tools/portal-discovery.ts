@@ -12,6 +12,13 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 const DATASHADES_URL = "https://datashades.info/api/portal/list";
 
+// The registry is 22 MB, uncompressed: about 5 s. A GitHub Action reduces it every day to
+// this file, about 30 KB compressed (scripts/portal_list_snapshot.mjs).
+const SNAPSHOT_URL = "https://raw.githubusercontent.com/ondata/ckan-mcp-server/main/data/ckan_portals.json";
+const SNAPSHOT_TIMEOUT_MS = 5000;
+/** Past this age the daily job is not running: ask datashades.info. */
+const SNAPSHOT_MAX_AGE_DAYS = 7;
+
 interface DatashadesPortal {
   Href: string;
   SiteInfo: { site_title: string; locale_default: string };
@@ -23,21 +30,22 @@ interface DatashadesPortal {
   status: string;
 }
 
-// The registry is 22 MB and every call downloaded it: 5 s median on the Worker
-// (telemetry 2026-10-04 to 2026-11-04). Filters change per call, the list rarely does,
-// so the active portals are cached, reduced to the fields this tool reads: 945
-// portals weigh ~129 KB, under the default per-entry cap.
-const REGISTRY_CACHE_KEY = "datashades-portal-list-v1";
+// Filters change per call, the list rarely does, so it is cached, reduced to the fields
+// this tool reads: 945 portals weigh ~240 KB, under the default per-entry cap.
+const REGISTRY_CACHE_KEY = "datashades-portal-list-v2";
 const REGISTRY_TTL_SECONDS = 6 * 3600;
 const REGISTRY_LAST_GOOD_KEY = "datashades-portal-list-last-good-v1";
 const REGISTRY_LAST_GOOD_TTL_SECONDS = 7 * 24 * 3600;
 
-interface LastGoodPortals {
+interface PortalList {
+  /** Day the list was read from datashades.info, YYYY-MM-DD. */
   fetchedAt: string;
   portals: DatashadesPortal[];
+  /** An older list, used because datashades.info did not answer. */
+  stale?: boolean;
 }
 
-let inflightFetch: Promise<DatashadesPortal[]> | null = null;
+let inflightFetch: Promise<PortalList> | null = null;
 
 function slimPortal(p: DatashadesPortal): DatashadesPortal {
   return {
@@ -52,7 +60,40 @@ function slimPortal(p: DatashadesPortal): DatashadesPortal {
   };
 }
 
-async function refreshPortals(): Promise<DatashadesPortal[]> {
+/** The active portals of a registry answer; throws when there is no usable list. */
+function activePortals(data: { portals?: DatashadesPortal[] } | null, source: string): DatashadesPortal[] {
+  // A 200 without a usable list (maintenance page, partial body) must not overwrite
+  // the last good copy: throw so the caller falls back to it.
+  if (!Array.isArray(data?.portals)) {
+    throw new Error(`${source} returned no portal list`);
+  }
+  const portals = data.portals.filter(p => p && p.status === "active" && p.Href).map(slimPortal);
+  if (portals.length === 0) {
+    throw new Error(`${source} returned no active portals`);
+  }
+  return portals;
+}
+
+// fetch, not axios: axios's fetch adapter breaks on Workers ("'cache' field ... not implemented")
+async function fetchSnapshot(): Promise<PortalList> {
+  const resp = await safeFetch(SNAPSHOT_URL, {
+    headers: { "User-Agent": "CKAN-MCP-Server/1.0" },
+    signal: AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS)
+  }, { httpsOnly: true });
+  if (!resp.ok) throw new Error(`portal list copy: ${resp.status}`);
+  const data = await resp.json() as { fetched_at?: unknown; portals?: DatashadesPortal[] };
+  const fetchedAt = data?.fetched_at;
+  if (typeof fetchedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fetchedAt)) {
+    throw new Error("portal list copy without a date");
+  }
+  return { fetchedAt, portals: activePortals(data, "portal list copy") };
+}
+
+function isRecent(list: PortalList): boolean {
+  return Date.now() - Date.parse(list.fetchedAt) < SNAPSHOT_MAX_AGE_DAYS * 24 * 3600 * 1000;
+}
+
+async function fetchRegistry(): Promise<PortalList> {
   const resp = await safeFetch(DATASHADES_URL, {
     headers: { "User-Agent": "CKAN-MCP-Server/1.0" },
     signal: AbortSignal.timeout(15000)
@@ -60,42 +101,47 @@ async function refreshPortals(): Promise<DatashadesPortal[]> {
   if (!resp.ok) {
     throw new Error(`datashades.info returned ${resp.status} ${httpStatusPhrase(resp.status)}`);
   }
-  const data = await resp.json() as { portals: DatashadesPortal[] };
-  // A 200 without a usable list (maintenance page, partial body) must not overwrite
-  // the last good copy: throw so the caller falls back to it.
-  if (!Array.isArray(data?.portals)) {
-    throw new Error("datashades.info returned no portal list");
-  }
-  const portals = data.portals.filter(p => p && p.status === "active" && p.Href).map(slimPortal);
-  if (portals.length === 0) {
-    throw new Error("datashades.info returned no active portals");
-  }
-
-  const config = getCacheConfig();
-  const cache = config.enabled ? getCache() : null;
-  const lastGood: LastGoodPortals = {
-    fetchedAt: new Date(Date.now()).toISOString().slice(0, 10),
-    portals
+  return {
+    portals: activePortals(await resp.json() as { portals?: DatashadesPortal[] }, "datashades.info"),
+    fetchedAt: new Date(Date.now()).toISOString().slice(0, 10)
   };
-  if (cache && JSON.stringify(lastGood).length <= config.maxEntryBytes) {
-    await Promise.all([
-      cache.set(REGISTRY_CACHE_KEY, portals, REGISTRY_TTL_SECONDS),
-      cache.set(REGISTRY_LAST_GOOD_KEY, lastGood, REGISTRY_LAST_GOOD_TTL_SECONDS)
-    ]);
-  }
-  return portals;
 }
 
-// fetch, not axios: axios's fetch adapter breaks on Workers ("'cache' field ... not implemented")
-async function fetchPortals(): Promise<{ portals: DatashadesPortal[]; staleFrom?: string }> {
+/** Recent daily copy, else the registry, else the newest older list at hand. */
+async function refreshPortals(): Promise<PortalList> {
   const config = getCacheConfig();
   const cache = config.enabled ? getCache() : null;
-  if (cache) {
-    const cached = await cache.get(REGISTRY_CACHE_KEY);
-    if (Array.isArray(cached)) {
-      recordCacheLookup(true);
-      return { portals: cached as DatashadesPortal[] };
+  const snapshot = await fetchSnapshot().catch(() => null);
+
+  let list: PortalList;
+  if (snapshot && isRecent(snapshot)) {
+    list = snapshot;
+  } else {
+    try {
+      list = await fetchRegistry();
+    } catch (error) {
+      const lastGood = await cache?.get(REGISTRY_LAST_GOOD_KEY) as PortalList | undefined;
+      const older = lastGood && Array.isArray(lastGood.portals) && typeof lastGood.fetchedAt === "string" ? lastGood : snapshot;
+      if (older) return { ...older, stale: true };
+      throw error;
     }
+  }
+
+  if (cache && JSON.stringify(list).length <= config.maxEntryBytes) {
+    await Promise.all([
+      cache.set(REGISTRY_CACHE_KEY, list, REGISTRY_TTL_SECONDS),
+      cache.set(REGISTRY_LAST_GOOD_KEY, list, REGISTRY_LAST_GOOD_TTL_SECONDS)
+    ]);
+  }
+  return list;
+}
+
+async function fetchPortals(): Promise<PortalList> {
+  const cache = getCacheConfig().enabled ? getCache() : null;
+  const cached = await cache?.get(REGISTRY_CACHE_KEY) as PortalList | undefined;
+  if (cached && Array.isArray(cached.portals)) {
+    recordCacheLookup(true);
+    return cached;
   }
   recordCacheLookup(false);
 
@@ -104,19 +150,7 @@ async function fetchPortals(): Promise<{ portals: DatashadesPortal[]; staleFrom?
       inflightFetch = null;
     });
   }
-
-  try {
-    const portals = await inflightFetch;
-    return { portals };
-  } catch (error) {
-    if (cache) {
-      const lastGood = await cache.get(REGISTRY_LAST_GOOD_KEY) as LastGoodPortals | undefined;
-      if (lastGood && Array.isArray(lastGood.portals) && typeof lastGood.fetchedAt === "string") {
-        return { portals: lastGood.portals, staleFrom: lastGood.fetchedAt };
-      }
-    }
-    throw error;
-  }
+  return inflightFetch;
 }
 
 function deduplicateByHostname(portals: DatashadesPortal[]): DatashadesPortal[] {
@@ -158,17 +192,18 @@ function filterPortals(
     .slice(0, params.limit);
 }
 
-function formatMarkdown(portals: DatashadesPortal[], total: number, staleFrom?: string): string {
-  const staleSuffix = staleFrom ? `\n\n(portal list from ${staleFrom}, datashades.info did not answer)` : "";
-  if (portals.length === 0) return `No CKAN portals found matching the given filters.${staleSuffix}`;
+function describeList({ fetchedAt, stale }: PortalList): string {
+  return `portal list from ${fetchedAt}${stale ? ", datashades.info did not answer" : ""}`;
+}
+
+function formatMarkdown(portals: DatashadesPortal[], total: number, list: PortalList): string {
+  if (portals.length === 0) return `No CKAN portals found matching the given filters.\n\n(${describeList(list)})`;
 
   const rows = portals.map(p =>
     `| ${markdownLink(p.SiteInfo.site_title || p.Href, p.Href)} | ${sanitizeInline(p.Coordinates.country_name)} | ${sanitizeInline(p.Version)} | ${(p.DatasetsNumber ?? 0).toLocaleString()} | ${sanitizeInline(p.SiteInfo.locale_default ?? "")} | ${(p.Plugins || []).includes("datastore") ? "✅" : "❌"} |`
   ).join("\n");
 
-  const sourceLine = staleFrom
-    ? `**Source**: [datashades.info](https://datashades.info/portals) — portal list from ${staleFrom}, datashades.info did not answer (${total} active portals)`
-    : `**Source**: [datashades.info](https://datashades.info/portals) — live registry of ${total} active portals`;
+  const sourceLine = `**Source**: [datashades.info](https://datashades.info/portals) — ${describeList(list)} (${total} active portals)`;
 
   return `# CKAN Portals
 
@@ -188,7 +223,7 @@ export function registerPortalDiscoveryTools(server: McpServer) {
     "ckan_find_portals",
     {
       title: "Find CKAN Portals",
-      description: `Search the live datashades.info registry of ~950 CKAN portals worldwide.
+      description: `Search the datashades.info registry of ~950 CKAN portals worldwide. The list is refreshed daily; the answer gives its date.
 
 Use this tool to discover which CKAN portals exist for a country, language, or topic
 before querying them with other CKAN tools.
@@ -228,7 +263,8 @@ Typical workflow: ckan_find_portals (discover portal URL) → ckan_status_show (
     },
     async (params) => {
       try {
-        const { portals: all, staleFrom } = await fetchPortals();
+        const list = await fetchPortals();
+        const all = list.portals;
         const active = all.filter(p => p.status === "active");
         const results = filterPortals(all, {
           country: params.country,
@@ -249,16 +285,14 @@ Typical workflow: ckan_find_portals (discover portal URL) → ckan_status_show (
           has_datastore: (p.Plugins || []).includes("datastore")
         }));
 
-        const payload: { portals: typeof portals; note?: string } = { portals };
-        if (staleFrom) {
-          payload.note = `portal list from ${staleFrom}, datashades.info did not answer`;
-        }
+        const payload: { portals: typeof portals; list_date: string; note?: string } = { portals, list_date: list.fetchedAt };
+        if (list.stale) payload.note = describeList(list);
 
         if (params.response_format === ResponseFormat.JSON) {
           return jsonToolResult(payload);
         }
 
-        const markdown = formatMarkdown(results, active.length, staleFrom);
+        const markdown = formatMarkdown(results, active.length, list);
 
         // Text channel is Markdown, so cap the structured payload on its own. The 50-result
         // limit bounds the number of entries, not their size: titles and URLs come from
