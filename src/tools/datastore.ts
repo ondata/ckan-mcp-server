@@ -187,6 +187,23 @@ async function runDatastoreSql(serverUrl: string, sql: string): Promise<any> {
   }
 }
 
+/**
+ * CKAN repeats in its answer the `filters` it applied. donnees.montreal.ca loses them on
+ * GET and answers with the whole table, as if it were the filtered result; the same query
+ * by POST works. Checked on 2026-12-24: 14 of 15 portals apply and repeat them on GET.
+ */
+async function runDatastoreSearch(serverUrl: string, apiParams: Record<string, any>, filtered: boolean): Promise<any> {
+  const lost = (result: any) => filtered && !result?.filters;
+  let result = await makeCkanRequest<any>(serverUrl, "datastore_search", apiParams);
+  if (lost(result)) {
+    result = await makeCkanRequest<any>(serverUrl, "datastore_search", apiParams, { post: true });
+    if (lost(result)) {
+      throw new Error("The portal ignored `filters` and returned unfiltered rows, so they are not shown.\n→ Try `q: {\"column\":\"word\"}`, or a WHERE clause with `ckan_datastore_search_sql` if the portal has it.");
+    }
+  }
+  return result;
+}
+
 export function registerDatastoreTools(server: McpServer) {
   /**
    * DataStore search
@@ -266,11 +283,8 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
         if (params.fields) apiParams.fields = params.fields.join(',');
         if (params.sort) apiParams.sort = params.sort;
 
-        const result = await makeCkanRequest<any>(
-          params.server_url,
-          'datastore_search',
-          apiParams
-        );
+        const filtered = Object.keys(params.filters ?? {}).length > 0;
+        const result = await runDatastoreSearch(params.server_url, apiParams, filtered);
 
         if (params.response_format === ResponseFormat.JSON) {
           // `limit: 0` or an offset past the end return no rows of a table that has some.

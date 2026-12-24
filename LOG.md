@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### `ckan_datastore_search`: filters lost by the portal no longer give wrong rows (not released)
+
+donnees.montreal.ca drops `filters` on GET and answers with the whole table as if it were the filtered result: `type = Restaurant` on `28a4957d-...` gave 55,094 rows of every type, 17,213 by POST. CKAN repeats in its answer the filters it applied, so when they were sent and are not there the query is sent again by POST; if they are lost there too, the tool fails instead of showing unfiltered rows. Checked on 15 portals from the telemetry: only Montréal loses them; column-scoped `q` works everywhere it is supported. GET and POST now have separate cache entries, or the second request would read back the wrong answer. Checked: tests 1099 passed, smoke 18/18, live on Montréal, Québec (same table, same 17,213 rows) and Toronto with Node HTTP and `wrangler dev`.
+
 ### License read from the resources; Markdown "no data" note only when nothing is found (#604, not released)
 
 DCAT puts the license on the distribution (mandatory in DCAT-AP_IT and DCAT-AP.de), but the server showed only CKAN's dataset field: every dataset of govdata.de and opendata.swiss looked unlicensed, and so did 895 on dati.gov.it. `ckan_package_show` and `ckan_list_resources` now show the license of each resource, `license_declared`, and a warning when neither level declares a known one. If `license_id` and `license` differ both are shown (20 resources in a sample of 200 datasets on dati.gov.it: CC BY 4.0 against CC BY-SA 2.0). New `src/utils/license.ts`. In Markdown, an empty page of a result that has data (`rows: 0`, `limit: 0`, SQL `LIMIT 0`, a format filter) no longer says that no data was found.
