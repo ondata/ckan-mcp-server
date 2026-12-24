@@ -185,6 +185,7 @@ Use when: user asks about the content of a specific dataset or wants to query ta
 4. If DataStore is available:
    - `ckan_datastore_search(resource_id=..., limit=0)` — discover columns
    - `ckan_datastore_search(resource_id=..., q=..., limit=100)` — query data
+   - Need every row? Do not page: download the CSV given in the response (`**Whole table as CSV**`, `full_table_csv_url` in JSON), e.g. with DuckDB. It is the whole table: apply filters yourself. Page with `offset` only if that link does not return CSV
 5. **If no DataStore — check source portal** (harvested datasets):
    Many national/regional aggregators (e.g. dati.gov.it) harvest datasets from
    municipal or regional portals but do not replicate the DataStore. The resource

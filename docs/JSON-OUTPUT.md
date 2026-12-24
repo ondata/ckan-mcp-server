@@ -250,7 +250,8 @@ Same structure as `ckan_organization_show`, without `image_url`:
   "records": [
     { "column_name": "value", "anno": 2024 }
   ],
-  "total": 1500
+  "total": 1500,
+  "full_table_csv_url": "https://portal/datastore/dump/uuid"
 }
 ```
 
@@ -260,6 +261,7 @@ Same structure as `ckan_organization_show`, without `image_url`:
 | `fields` | array | Column definitions (`id` + `type`) |
 | `records` | array | Row objects keyed by field name |
 | `total` | number | Total record count (for pagination) |
+| `full_table_csv_url` | string | Only when more rows exist than returned: CSV of the whole table, without the call's filters. Built, not checked |
 
 **Dropped**: `_id` field (CKAN internal row ID) from both `fields` and `records`.
 
@@ -267,7 +269,7 @@ Same structure as `ckan_organization_show`, without `image_url`:
 
 ## ckan_datastore_search_sql
 
-Same structure as `ckan_datastore_search`. The `_id` field is filtered out.
+Same structure as `ckan_datastore_search`, without `full_table_csv_url`. The `_id` field is filtered out.
 
 ---
 
