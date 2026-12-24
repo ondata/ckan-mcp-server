@@ -109,6 +109,8 @@ export function safeFetch(
   init: RequestInit = {},
   opts: { maxHops?: number; httpsOnly?: boolean } = {}
 ): Promise<Response> {
+  // A direct request is never a cache hit: MQA and SPARQL answers are not cached.
+  recordCacheLookup(false);
   return safeFetchWith(url, init, { ...opts, urlGuard: ckanUrlGuardSettings });
 }
 

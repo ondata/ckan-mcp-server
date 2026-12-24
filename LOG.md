@@ -4,7 +4,7 @@
 
 ### Worker telemetry: `cache_hit` describes the call it is logged with (not released)
 
-The value came from one module-level variable holding the last lookup of the isolate. `ckan_package_show` therefore logged the schema lookup that follows the dataset (1,534 "hits" out of 1,829 in two weeks, at 213 ms median), `ckan_find_portals` a value left by an earlier call, and concurrent calls could swap values. Lookups are now collected per call with `AsyncLocalStorage` (`src/utils/cache-telemetry.ts`): `true` when all came from the cache, `false` when at least one went out, absent when there was none. `getLastCacheHit()` removed; `node:async_hooks` is external in the Worker build (`nodejs_compat` provides it). Answers to callers do not change. Archived records keep the old values: `data/README.md` says so.
+The value came from one module-level variable holding the last lookup of the isolate. `ckan_package_show` therefore logged the schema lookup that follows the dataset (1,534 "hits" out of 1,829 in two weeks, at 213 ms median), `ckan_find_portals` a value left by an earlier call, and concurrent calls could swap values. Lookups are now collected per call with `AsyncLocalStorage` (`src/utils/cache-telemetry.ts`): `true` when all came from the cache, `false` when at least one went out, absent when the call needed neither. Direct requests (`safeFetch`: MQA, SPARQL) count as sent out (Greptile finding). `getLastCacheHit()` removed; `node:async_hooks` is external in the Worker build (`nodejs_compat` provides it). Answers to callers do not change. Archived records keep the old values: `data/README.md` says so.
 
 ### `ckan_datastore_search` gives the whole-table CSV link (not released)
 

@@ -4,6 +4,8 @@ import worker from "../../src/worker.js";
 import { __resetCacheForTests } from "../../src/utils/cache.js";
 import { __resetSchemaCacheForTests } from "../../src/utils/scheming.js";
 import packageShowFixture from "../fixtures/responses/package-show-success.json";
+import mqaFixture from "../fixtures/responses/mqa-v2-quality-success.json";
+import packageWithIdentifier from "../fixtures/responses/package-show-with-identifier.json";
 import packageSearchFixture from "../fixtures/responses/package-search-success.json";
 
 vi.mock("axios");
@@ -65,6 +67,17 @@ describe("Worker telemetry: cache_hit", () => {
     await callTool("ckan_find_portals", { country: "Italy" });
     await callTool("ckan_find_portals", { country: "Italy" });
     expect(logged().map((l) => l.cache_hit)).toEqual([false, true, false, true]);
+  });
+
+  // The metadata comes from the cache, the quality data from data.europa.eu every time.
+  it.each(["ckan_get_mqa_quality", "ckan_get_mqa_quality_details"])("%s is not a hit when only the metadata is cached", async (tool) => {
+    vi.mocked(axios.get).mockResolvedValue({ data: packageWithIdentifier });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(mqaFixture))));
+    const args = { server_url: "https://www.dati.gov.it/opendata", dataset_id: "example-dataset-italia" };
+    await callTool(tool, args);
+    await callTool(tool, args);
+    expect(vi.mocked(axios.get)).toHaveBeenCalledTimes(1);
+    expect(logged().map((l) => [l.status, l.cache_hit])).toEqual([["ok", false], ["ok", false]]);
   });
 
   it("is absent for a call that never looks anything up", async () => {

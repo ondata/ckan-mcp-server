@@ -55,7 +55,7 @@ Flattened log of tool invocations received by the [Cloudflare Workers](https://c
 | `result_names` | string[]\|null | Names (slugs) of the same datasets, same order as `result_ids` |
 | `error_message` | string\|null | First 200 characters of the error a failed tool call returned, on one line (since 2026-10-28) |
 | `error_kind` | string\|null | Coarse class of that error: `validation`, `not_allowed`, `timeout`, `upstream_http`, `unreachable`, `other` |
-| `cache_hit` | boolean\|null | `true` when the whole answer came from the server cache, `false` when at least one request went out, `null` when the tool made no cached lookup. Not reliable up to v0.4.155: it was the last lookup of the process, so `ckan_package_show` reported the schema lookup, `ckan_find_portals` an earlier call, and simultaneous calls could swap values |
+| `cache_hit` | boolean\|null | `true` when the whole answer came from the server cache, `false` when at least one request went out, `null` when the call needed neither, as with refused arguments. Not reliable up to v0.4.155: it was the last lookup of the process, so `ckan_package_show` reported the schema lookup, `ckan_find_portals` an earlier call, and simultaneous calls could swap values |
 | `limit` | integer\|null | `limit` argument of the call (DataStore and relevance tools) |
 | `rows` | integer\|null | `rows` argument of `ckan_package_search` (archived since 2026-11-04) |
 | `page` | integer\|null | `page` argument of `ckan_package_search` (since 2026-11-04) |

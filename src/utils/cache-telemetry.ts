@@ -10,14 +10,17 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 const lookups = new AsyncLocalStorage<boolean[]>();
 
-/** Note one cache lookup of the current call. Does nothing outside `collectCacheLookups`. */
+/**
+ * Note one step of the current call: `true` for an answer from the cache, `false` for a
+ * request sent out. Does nothing outside `collectCacheLookups`.
+ */
 export function recordCacheLookup(hit: boolean): void {
   lookups.getStore()?.push(hit);
 }
 
 /**
- * Runs a tool call. `cacheHit` is true when every lookup was answered from the cache,
- * false when at least one went to the network, null when the call made none.
+ * Runs a tool call. `cacheHit` is true when everything came from the cache, false when
+ * at least one request went out, null when the call needed neither.
  */
 export async function collectCacheLookups<T>(call: () => Promise<T>): Promise<{ result: T; cacheHit: boolean | null }> {
   const seen: boolean[] = [];
