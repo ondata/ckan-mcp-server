@@ -339,7 +339,9 @@ Security note: SQL queries are forwarded directly to the CKAN DataStore API. The
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactDatastoreResult(result);
-          return jsonToolResult(result.records?.length ? compact : { ...compact, _note: EMPTY_RESULT_NOTE });
+          // SQL results have no total: with `LIMIT 0` (column discovery) or an OFFSET, no rows does not mean no data.
+          const mayHideRows = /\blimit\s+0\b|\boffset\s+[1-9]/i.test(sql);
+          return jsonToolResult(result.records?.length || mayHideRows ? compact : { ...compact, _note: EMPTY_RESULT_NOTE });
         }
 
         const markdown = formatDatastoreSqlMarkdown(result, params.server_url, sql);

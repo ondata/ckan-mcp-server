@@ -12,7 +12,7 @@ import { EMPTY_RESULT_NOTE, UNCHECKED_URLS_NOTE } from "../../src/utils/formatti
 
 vi.mock("axios");
 
-const SERVER = "https://demo.ckan.org";
+const SERVER = "https://www.dati.gov.it/opendata";
 const DATASET = { id: "d1", name: "d1", title: "D1", state: "active", resources: [] as unknown[] };
 const RESOURCE = { id: "r1", name: "R1", format: "CSV", url: "https://example.org/r1.csv" };
 
@@ -55,6 +55,9 @@ describe("explicit absence (#604)", () => {
   it.each([
     ["ckan_package_search", { rows: 0 }, { count: 12, results: [] }],
     ["ckan_datastore_search", { resource_id: "r1", limit: 0 }, { fields: [], records: [], total: 12 }],
+    // SQL reports no total: these queries can return no rows of a table that has some.
+    ["ckan_datastore_search_sql", { sql: 'SELECT * FROM "r1" LIMIT 0' }, { fields: [{ id: "n", type: "text" }], records: [] }],
+    ["ckan_datastore_search_sql", { sql: 'select * from "r1" limit 10 offset 500;' }, { fields: [{ id: "n", type: "text" }], records: [] }],
     ["ckan_package_search", {}, { count: 1, results: [DATASET] }],
     ["ckan_datastore_search", { resource_id: "r1" }, { fields: [{ id: "n", type: "text" }], records: [{ n: 1 }], total: 1 }]
   ])("%s %j has no JSON note when the portal has data", async (name, args, result) => {

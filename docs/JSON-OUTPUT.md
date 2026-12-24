@@ -16,7 +16,7 @@ Error paths respect the requested format too: with `response_format: "json"` a f
 
 `_note` (string) is written by this server, never by the portal, and is present only in two cases:
 
-- **Nothing found**: `ckan_package_search`, `ckan_find_relevant_datasets`, `ckan_list_resources`, `ckan_datastore_search`, `ckan_datastore_search_sql`, `ckan_organization_search` and `ckan_group_search` say that no data was found and that other sources must not fill the gap. An empty page of a result that has data (`rows: 0`, `limit: 0`, an offset past the end, a `format_filter` that excludes every resource) has no note: read `count`, `total` or `total_resources`.
+- **Nothing found**: `ckan_package_search`, `ckan_find_relevant_datasets`, `ckan_list_resources`, `ckan_datastore_search`, `ckan_datastore_search_sql`, `ckan_organization_search` and `ckan_group_search` say that no data was found and that other sources must not fill the gap. An empty page of a result that has data (`rows: 0`, `limit: 0`, SQL with `LIMIT 0` or an `OFFSET`, an offset past the end, a `format_filter` that excludes every resource) has no note: read `count`, `total` or `total_resources`.
 - **Resource URLs**: `ckan_package_show` and `ckan_list_resources` say that the URLs they list were not checked, and that a 403 or 404 may come from the portal's download policy.
 
 ---
