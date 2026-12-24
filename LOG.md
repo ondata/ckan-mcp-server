@@ -1,5 +1,11 @@
 # LOG
 
+## 2026-12-24
+
+### `include_private` only on request; hints for 429, private datasets, SQL aliases (not released)
+
+From the Worker telemetry (2026-12-10 to 2026-12-24, 5,795 calls, 303 errors). `ckan_package_search` never worked on podatki.gov.si: it always sent `include_private`, and that portal answers 400 to the parameter, even to `false`; now it is sent only with `include_drafts: true`. New hints: 429 from the portal (46 events, all Québec) says to wait and send calls one at a time, and so does our own rate limiter; a 403 on `package_show` with CKAN's own reason (39 events, same ids retried three times) says the dataset is not public there; SQL syntax errors also say to write aliases with `AS` (`COUNT(*) rows` fails). Checked: tests 1039 passed, smoke 18/18; Node HTTP and `wrangler dev`: podatki.gov.si `vozila` 54 (400 before), dati.gov.it `ambiente` 16,382 as on the portal, 403 and alias hints on Québec. The 429 hint is covered by unit tests only.
+
 ## 2026-12-23
 
 ### GHSA-pc6h-vm24-c8cf published

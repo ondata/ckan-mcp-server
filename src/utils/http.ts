@@ -436,11 +436,19 @@ export function formatCkanError(error: unknown, _toolName: string): string {
           ? `${rewrite} `
           : 'Rewrite the query without it, or use `ckan_datastore_search`. For a type conversion write `"col"::float` instead of `CAST(...)`. ') +
         'Test one query before sending several: they fail the same way.';
+    } else if (action === 'package_show') {
+      hint = '→ This dataset is not public on this portal: retrying will not help. If the id comes from another portal, read it there.';
     }
+  } else if (status === 429) {
+    hint = '→ The portal is limiting requests. Wait before retrying, then send calls one at a time, not in parallel.';
   } else if (status === 409 && action === 'datastore_search_sql' && /UndefinedColumn|column "[^"]*" does not exist|SyntaxError|syntax error/i.test(error.ckanReason ?? '')) {
     // Most of these are unquoted column names: PostgreSQL lowercases `Comune` to `comune`
     // and splits `Luogo di nascita` at the spaces (Worker telemetry, 2026-11-19).
     hint = '→ Column names with capital letters, spaces or accents must be in double quotes: `SELECT "Comune", "Luogo di nascita" FROM "<resource_id>"`. Without quotes PostgreSQL lowercases them (`Comune` becomes `comune`) or breaks at the spaces. Get the exact names with `ckan_datastore_search` and `limit: 0`.';
+    // An alias without AS on a PostgreSQL keyword gives the same syntax error as an unquoted column.
+    if (/SyntaxError|syntax error/i.test(error.ckanReason ?? '')) {
+      hint += ' Write aliases with `AS` (`COUNT(*) AS n`): without it, words such as `rows` or `names` are a syntax error.';
+    }
   } else if (status === 409 && action === 'datastore_search_sql') {
     hint = '→ The portal rejected the SQL (reason above). Check table and column names with `ckan_datastore_search` (limit 1), then fix the query.';
   } else if (status === 409 && action === 'datastore_search' && /full text search is not supported/i.test(error.ckanReason ?? '')) {
