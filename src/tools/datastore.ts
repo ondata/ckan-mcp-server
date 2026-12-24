@@ -85,6 +85,8 @@ export function formatDatastoreSearchMarkdown(
       markdown += `\n... and ${result.records.length - 50} more records\n`;
     }
     markdown += '\n';
+  } else if (result.total) {
+    markdown += `No rows returned by this call: ${result.total} match.\n\n`;
   } else {
     markdown += 'No records found.\n';
     markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
@@ -97,6 +99,9 @@ export function formatDatastoreSearchMarkdown(
 
   return markdown;
 }
+
+/** SQL results have no total: with `LIMIT 0` (column discovery) or an OFFSET, no rows does not mean no data. */
+const sqlMayHideRows = (sql: string) => /\blimit\s+0\b|\boffset\s+[1-9]/i.test(sql);
 
 export function formatDatastoreSqlMarkdown(
   result: { fields?: { id: string; type: string }[]; records?: Record<string, unknown>[] },
@@ -139,7 +144,9 @@ export function formatDatastoreSqlMarkdown(
     markdown += '\n';
   } else {
     markdown += 'No records returned by the SQL query.\n';
-    markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
+    markdown += sqlMayHideRows(sql)
+      ? '\nThe query has `LIMIT 0` or an `OFFSET`: no rows here does not mean that the table is empty.\n'
+      : `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
   }
 
   return markdown;
@@ -339,9 +346,7 @@ Security note: SQL queries are forwarded directly to the CKAN DataStore API. The
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactDatastoreResult(result);
-          // SQL results have no total: with `LIMIT 0` (column discovery) or an OFFSET, no rows does not mean no data.
-          const mayHideRows = /\blimit\s+0\b|\boffset\s+[1-9]/i.test(sql);
-          return jsonToolResult(result.records?.length || mayHideRows ? compact : { ...compact, _note: EMPTY_RESULT_NOTE });
+          return jsonToolResult(result.records?.length || sqlMayHideRows(sql) ? compact : { ...compact, _note: EMPTY_RESULT_NOTE });
         }
 
         const markdown = formatDatastoreSqlMarkdown(result, params.server_url, sql);
