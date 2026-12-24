@@ -10,6 +10,7 @@ import {
   getCacheConfig,
   getTtlForAction
 } from "./cache.js";
+import { recordCacheLookup } from "./cache-telemetry.js";
 import {
   getRateLimiter,
   getRateLimitConfig
@@ -108,6 +109,8 @@ export function safeFetch(
   init: RequestInit = {},
   opts: { maxHops?: number; httpsOnly?: boolean } = {}
 ): Promise<Response> {
+  // A direct request is never a cache hit: MQA and SPARQL answers are not cached.
+  recordCacheLookup(false);
   return safeFetchWith(url, init, { ...opts, urlGuard: ckanUrlGuardSettings });
 }
 
@@ -469,13 +472,6 @@ export function formatCkanError(error: unknown, _toolName: string): string {
   return hint ? `${message}\n${hint}` : message;
 }
 
-let _lastCacheHit: boolean | null = null;
-
-/** Returns whether the last makeCkanRequest call was served from cache. */
-export function getLastCacheHit(): boolean | null {
-  return _lastCacheHit;
-}
-
 type AuditLogLevel = 'full' | 'minimal' | 'off';
 
 /**
@@ -580,12 +576,12 @@ export async function makeCkanRequest<T>(
   if (cache) {
     const cached = await cache.get(cacheKey);
     if (cached !== undefined) {
-      _lastCacheHit = true;
+      recordCacheLookup(true);
       auditLog(serverUrl, action, params, true);
       return cached as T;
     }
   }
-  _lastCacheHit = false;
+  recordCacheLookup(false);
 
   const rateLimitConfig = getRateLimitConfig();
   const rateLimitEnabled = rateLimitConfig.enabled && opts.rateLimit !== false;

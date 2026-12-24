@@ -7,6 +7,7 @@ import { truncateText, cappedStructured, addDemoFooter, jsonToolResult, formatEr
 import { ResponseFormat, ResponseFormatSchema } from "../types.js";
 import { formatCkanError, safeFetch, httpStatusPhrase } from "../utils/http.js";
 import { getCache, getCacheConfig } from "../utils/cache.js";
+import { recordCacheLookup } from "../utils/cache-telemetry.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 const DATASHADES_URL = "https://datashades.info/api/portal/list";
@@ -91,8 +92,12 @@ async function fetchPortals(): Promise<{ portals: DatashadesPortal[]; staleFrom?
   const cache = config.enabled ? getCache() : null;
   if (cache) {
     const cached = await cache.get(REGISTRY_CACHE_KEY);
-    if (Array.isArray(cached)) return { portals: cached as DatashadesPortal[] };
+    if (Array.isArray(cached)) {
+      recordCacheLookup(true);
+      return { portals: cached as DatashadesPortal[] };
+    }
   }
+  recordCacheLookup(false);
 
   if (!inflightFetch) {
     inflightFetch = refreshPortals().finally(() => {

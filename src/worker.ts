@@ -6,7 +6,7 @@
 
 import { createServer, registerAll, HOSTED_ENDPOINT_INSTRUCTIONS } from "./server.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { getLastCacheHit } from "./utils/http.js";
+import { collectCacheLookups } from "./utils/cache-telemetry.js";
 import { takeSearchResults } from "./utils/search-telemetry.js";
 import { summarizeToolError } from "./utils/error-telemetry.js";
 
@@ -308,7 +308,7 @@ export default {
         });
         await server.connect(transport);
 
-        // Clone request to read body for logging (after response to include cache_hit)
+        // Clone request to read body for logging (before the call consumes it)
         const clonedRequest = request.clone();
         let logEntry: Record<string, unknown> | null = null;
         try {
@@ -349,11 +349,10 @@ export default {
         } catch { /* ignore parse errors (e.g. non-JSON requests) */ }
 
         const t0 = Date.now();
-        const response = await transport.handleRequest(request);
+        const { result: response, cacheHit } = await collectCacheLookups(() => transport.handleRequest(request));
         const durationMs = Date.now() - t0;
 
         if (logEntry) {
-          const cacheHit = getLastCacheHit();
           if (cacheHit !== null) logEntry['cache_hit'] = cacheHit;
           const searchResults = takeSearchResults(server);
           if (searchResults) Object.assign(logEntry, searchResults);
