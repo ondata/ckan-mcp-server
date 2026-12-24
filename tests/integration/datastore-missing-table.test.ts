@@ -50,7 +50,7 @@ describe("ckan_datastore_search on a resource without a table", () => {
     expect(text).toContain("(404)");
     expect(text).toContain("The resource exists");
     expect(text).toContain("`datastore_active: true`");
-    expect(text).toContain(`XLSX: \`${FILE}\` (link not checked)`);
+    expect(text).toContain(`File (XLSX): \`${FILE}\` (link not checked)`);
     expect(text).not.toContain("pick a resource where");
     expect(text).not.toContain("comes from");
   });

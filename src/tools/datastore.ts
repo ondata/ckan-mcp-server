@@ -224,10 +224,10 @@ async function describeMissingTable(error: unknown, serverUrl: string, resourceI
     return null;
   }
   const flag = resource.datastore_active === true ? ", although the portal marks it `datastore_active: true`" : "";
-  const format = typeof resource.format === "string" && resource.format ? `${sanitizeInline(cleanText(resource.format, 40))}: ` : "";
+  const format = typeof resource.format === "string" && resource.format ? ` (${sanitizeInline(cleanText(resource.format, 40))})` : "";
   const usable = typeof resource.url === "string" && resource.url.length <= MAX_FILE_URL_LENGTH && /^https?:\/\//i.test(resource.url.trim());
   const file = usable
-    ? `File: ${format}${safeUrlText(resource.url)} (link not checked).`
+    ? `File${format}: ${safeUrlText(resource.url)} (link not checked).`
     : "The portal gives no usable file link for it.";
   // A harvested resource keeps its source's flag, not its table. Not probed: the host comes
   // from the portal's data, and `ckan_list_resources` contacts it only on request.
