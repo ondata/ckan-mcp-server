@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### `ckan_datastore_search` gives the whole-table CSV link (not released)
+
+From the Worker telemetry: 584 of 1,309 `ckan_datastore_search` calls in two weeks were paging, 380 in one day on one Montréal table, while CKAN serves the table at `/datastore/dump/{id}`. When more rows exist than returned, the output now gives that URL: a line at the top in Markdown, `full_table_csv_url` in JSON. It is built locally, not checked, and the text says so. It never carries the call's filters: donnees.montreal.ca ignores them on this endpoint without an error and returns every row (Toronto and open.canada.ca apply them). Of 15 portals tried, 12 return CSV; not catalogue.data.gov.bc.ca (HTML), opendata.transport.vic.gov.au (403), dados.recife.pe.gov.br (no answer). Tool description, `ckan-mcp` skill and `docs/JSON-OUTPUT.md` updated. OpenSpec change `add-datastore-dump-url`. Checked: tests 1053 passed, smoke 18/18, links followed on Montréal, Québec, open.canada.ca and Milano on Node HTTP and `wrangler dev`.
+
 ### Type-check that works: `npm run typecheck`, run by `npm test` (not released)
 
 `tsc` ran out of memory and was avoided as a WSL limit. Cause: `moduleResolution: "node"` with zod 3.25 and the MCP SDK (one `registerTool` call with one string field exhausts a 1 GB heap; same file with `"bundler"` 0.7 s). `tsconfig.json` now uses `bundler`: 2.3 s, about 250 MB. The check then showed 44 type errors that had piled up unseen; none changed behaviour at runtime: declarations too narrow (`CkanPackage`, `PortalConfig`, `formatDate`), `structuredContent` typed `unknown`, Workers globals undeclared, an unused parameter, `br` passed to `DecompressionStream`, which never accepted it (the plain-text fallback already handled it). New `npm run typecheck`, run before `npm test` through `pretest`, so also in the release workflow. `build:tsc` no longer asks for 8 GB. Docs updated.

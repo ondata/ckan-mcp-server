@@ -5,7 +5,8 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanField } from "../types.js";
 import { makeCkanRequest, formatCkanError, CkanApiError } from "../utils/http.js";
-import { truncateText, truncateJson, addDemoFooter, formatError, jsonToolResult, sanitizeInline } from "../utils/formatting.js";
+import { truncateText, truncateJson, addDemoFooter, formatError, jsonToolResult, sanitizeInline, safeUrlText } from "../utils/formatting.js";
+import { getDatastoreDumpUrl } from "../utils/portal-config.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 const MAX_TABLE_COLUMNS = 8;
@@ -34,6 +35,11 @@ function formatOmittedColumnsNote(allFields: string[], hint: string): string {
   return `\n> **Note**: the table above shows only the first ${MAX_TABLE_COLUMNS} of ${allFields.length} columns. Columns not shown: ${listed}${rest}. They do hold values — ${hint}\n`;
 }
 
+/** Whether the table has matching rows past the ones the portal returned. */
+function hasMoreRows(result: { records?: unknown[]; total?: number }, offset: number): boolean {
+  return (result.total ?? 0) > offset + (result.records?.length ?? 0);
+}
+
 export function formatDatastoreSearchMarkdown(
   result: { fields?: { id: string; type: string }[]; records?: Record<string, unknown>[]; total?: number },
   serverUrl: string,
@@ -45,7 +51,12 @@ export function formatDatastoreSearchMarkdown(
   markdown += `**Server**: ${serverUrl}\n`;
   markdown += `**Resource ID**: \`${resourceId}\`\n`;
   markdown += `**Total Records**: ${result.total || 0}\n`;
-  markdown += `**Returned**: ${result.records ? result.records.length : 0} records\n\n`;
+  markdown += `**Returned**: ${result.records ? result.records.length : 0} records\n`;
+  if (hasMoreRows(result, offset)) {
+    // Up here, not next to the paging hint: the character limit cuts the end of the text.
+    markdown += `**Whole table as CSV**: ${safeUrlText(getDatastoreDumpUrl(serverUrl, resourceId))} (all rows, without the filters of this call; not checked: if it does not return CSV, page with \`offset\`)\n`;
+  }
+  markdown += '\n';
 
   const declaredFields = (result.fields || []).filter((f: CkanField) => f.id !== '_full_text');
   if (declaredFields.length > 0) {
@@ -79,7 +90,7 @@ export function formatDatastoreSearchMarkdown(
     markdown += '\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n';
   }
 
-  if (result.total && result.total > offset + (result.records?.length || 0)) {
+  if (hasMoreRows(result, offset)) {
     const nextOffset = offset + limit;
     markdown += `**More results available**: Use \`offset: ${nextOffset}\` for next page.\n`;
   }
@@ -185,6 +196,10 @@ The response always includes a Fields section listing all available column names
 Use limit=0 to discover column names without fetching data — do this before using filters
 to avoid guessing column names and getting HTTP 400 errors.
 
+When more rows exist than returned, the response gives the URL of the whole table as CSV
+(full_table_csv_url in JSON). If you need all rows, download that file instead of paging:
+it ignores the filters of the call.
+
 Args:
   - server_url (string): Base URL of CKAN server
   - resource_id (string): ID of the DataStore resource
@@ -251,7 +266,12 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
         );
 
         if (params.response_format === ResponseFormat.JSON) {
-          const compact = compactDatastoreResult(result);
+          const compact = {
+            ...compactDatastoreResult(result),
+            ...(hasMoreRows(result, params.offset)
+              ? { full_table_csv_url: getDatastoreDumpUrl(params.server_url, params.resource_id) }
+              : {})
+          };
           return {
             content: [{ type: "text", text: truncateJson(compact) }]
           };

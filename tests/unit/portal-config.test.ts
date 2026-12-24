@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getPortalMigration, getPortalApiUrlForHostname, getPortalActionBase } from "../../src/utils/portal-config";
+import { getPortalMigration, getPortalApiUrlForHostname, getPortalActionBase, getDatastoreDumpUrl } from "../../src/utils/portal-config";
 
 describe('getPortalMigration', () => {
   it('returns the notice for a portal marked migrated', () => {
@@ -60,5 +60,24 @@ describe('getPortalActionBase', () => {
 
   it('keeps an unknown portal as given', () => {
     expect(getPortalActionBase('https://ckan.example.org/')).toBe('https://ckan.example.org/api/3/action');
+  });
+});
+
+describe('getDatastoreDumpUrl', () => {
+  it.each([
+    ['https://ckan.example.org/', 'https://ckan.example.org/datastore/dump/r1'],
+    ['https://ckan.example.org/api/3/action', 'https://ckan.example.org/datastore/dump/r1'],
+    ['https://www.donneesquebec.ca/recherche', 'https://www.donneesquebec.ca/recherche/datastore/dump/r1'],
+    // routed as the API request is, alias included
+    ['https://data.gov.au', 'https://data.gov.au/data/datastore/dump/r1'],
+    ['https://open.toronto.ca', 'https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/r1'],
+    // a custom API path is not part of the site address
+    ['https://data.gov.uk', 'https://data.gov.uk/datastore/dump/r1']
+  ])('%s', (server, url) => {
+    expect(getDatastoreDumpUrl(server, 'r1')).toBe(url);
+  });
+
+  it('encodes the resource id', () => {
+    expect(getDatastoreDumpUrl('https://ckan.example.org', 'a/../b?x')).toBe('https://ckan.example.org/datastore/dump/a%2F..%2Fb%3Fx');
   });
 });
