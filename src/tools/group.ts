@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
-import { truncateText, formatDate, addDemoFooter, wrapUntrusted, formatError, jsonToolResult, sanitizeInline } from "../utils/formatting.js";
+import { truncateText, formatDate, addDemoFooter, wrapUntrusted, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE } from "../utils/formatting.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 type GroupFacetItem = {
@@ -354,7 +354,8 @@ Typical workflow: ckan_group_search → ckan_group_show (get details) → ckan_p
               name: group.name,
               display_name: group.display_name,
               dataset_count: group.count
-            }))
+            })),
+            ...(groupFacets.length === 0 ? { _note: EMPTY_RESULT_NOTE } : {})
           };
 
           return jsonToolResult(jsonResult);
@@ -368,7 +369,7 @@ Typical workflow: ckan_group_search → ckan_group_show (get details) → ckan_p
 
         if (groupFacets.length === 0) {
           markdown += `No groups found matching pattern "${params.pattern}".\n`;
-          markdown += `\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n`;
+          markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
         } else {
           markdown += `## Matching Groups\n\n`;
           markdown += `| Group | Datasets |\n`;

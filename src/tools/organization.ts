@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanOrganization } from "../types.js";
 import { makeCkanRequest, formatCkanError, CkanApiError } from "../utils/http.js";
-import { truncateText, formatDate, addDemoFooter, wrapUntrusted, formatError, jsonToolResult, sanitizeInline } from "../utils/formatting.js";
+import { truncateText, formatDate, addDemoFooter, wrapUntrusted, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE } from "../utils/formatting.js";
 import { getOrganizationViewUrl } from "../utils/url-generator.js";
 import { stripAccents } from "../utils/search.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -406,7 +406,8 @@ Typical workflow: ckan_organization_search → ckan_organization_show (get detai
               display_name: item.display_name,
               dataset_count: item.count,
               view_url: getOrganizationViewUrl(params.server_url, { name: item.name })
-            }))
+            })),
+            ...(orgFacets.length === 0 ? { _note: EMPTY_RESULT_NOTE } : {})
           };
 
           return jsonToolResult(jsonResult);
@@ -421,7 +422,7 @@ Typical workflow: ckan_organization_search → ckan_organization_show (get detai
 
         if (orgFacets.length === 0) {
           markdown += `No organizations found matching pattern "${params.pattern}".\n`;
-          markdown += `\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n`;
+          markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
         } else {
           markdown += `## Matching Organizations\n\n`;
           markdown += `| Organization | Datasets | Link |\n`;

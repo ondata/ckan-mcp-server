@@ -5,6 +5,15 @@
 import { CHARACTER_LIMIT } from "../types.js";
 
 /**
+ * Notes written by this server about its own output: a `> **Note**` line in Markdown,
+ * `_note` in JSON. The payload says what is missing, because the client owns the prompt.
+ */
+export const EMPTY_RESULT_NOTE =
+  "No data was found on this portal. Do not use information from other sources to supplement this result.";
+export const UNCHECKED_URLS_NOTE =
+  "Resource URLs were not checked by this call. A 403 or 404 may come from the portal's download policy: it does not prove that the data is gone.";
+
+/**
  * Truncate text if it exceeds character limit
  */
 export function truncateText(text: string, limit: number = CHARACTER_LIMIT): string {
