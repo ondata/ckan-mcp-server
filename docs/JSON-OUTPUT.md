@@ -14,10 +14,11 @@ Error paths respect the requested format too: with `response_format: "json"` a f
 
 ## Notes from the server (`_note`)
 
-`_note` (string) is written by this server, never by the portal, and is present only in two cases:
+`_note` (string) is written by this server, never by the portal, and is present only in the cases below (joined by a space when more than one applies):
 
 - **Nothing found**: `ckan_package_search`, `ckan_find_relevant_datasets`, `ckan_list_resources`, `ckan_datastore_search`, `ckan_datastore_search_sql`, `ckan_organization_search` and `ckan_group_search` say that no data was found and that other sources must not fill the gap. An empty page of a result that has data (`rows: 0`, `limit: 0`, SQL with `LIMIT 0` or an `OFFSET`, an offset past the end, a `format_filter` that excludes every resource) has no note: read `count`, `total` or `total_resources`.
 - **Resource URLs**: `ckan_package_show` and `ckan_list_resources` say that the URLs they list were not checked, and that a 403 or 404 may come from the portal's download policy.
+- **License**: `ckan_package_show` and `ckan_list_resources` say that no license is assumed when `license_declared` is `false`, with the number of resources left without one if some declare it.
 
 ---
 
@@ -108,7 +109,10 @@ Error paths respect the requested format too: with `response_format: "json"` a f
 | `organization` | object\|null | `{ name, title }` |
 | `tags` | string[] | Tag names only |
 | `state` | string | e.g. "active", "draft" |
-| `license_title` | string\|null | License name |
+| `license_title` | string\|null | License of the dataset (a CKAN field). Many portals leave it empty and declare the license on the resources, as DCAT asks |
+| `license_declared` | boolean | `true` when the dataset or every resource declares a known license. Values such as `notspecified` or "Licenza Sconosciuta" count as not declared |
+| `resources[].license` | string\|null | License declared on the resource (`license_id`, `license` or `license_type`, the first usable) |
+| `resources[].license_url` | string | Only when the portal's `license` field differs from `license`. The two can contradict each other |
 | `metadata_created` | string\|null | ISO timestamp |
 | `metadata_modified` | string\|null | ISO timestamp |
 | `issued` | string\|null | Content publish date (may be absent) |
@@ -285,7 +289,7 @@ Same structure as `ckan_datastore_search`, without `full_table_csv_url`. The `_i
 These tools already return minimal JSON and were not changed:
 
 - `ckan_find_relevant_datasets` — custom scored payload
-- `ckan_list_resources` — slim resource summary
+- `ckan_list_resources` — slim resource summary, with `license_title`, `license_declared` and the same `license` fields per resource as `ckan_package_show`
 - `ckan_organization_search` — facet-based results
 - `ckan_group_search` — facet-based results
 - `ckan_tag_list` — plain tag list
