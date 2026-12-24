@@ -89,18 +89,23 @@ EOF
 ```
 
 When writing GitHub release notes, avoid literal `\n` in `--notes`. Always use a here-doc
-and `--notes-file -` so line breaks render correctly:
+and `--notes-file -` so line breaks render correctly. Write for users first: what changes in plain words, then the effect in real use, then the technical notes:
 
 ```bash
 cat <<'EOF' | gh release create v0.X.Y --title "v0.X.Y - Title" --notes-file -
-## What's New
+## What changes for you
 
-### Changes
-- Item 1
-- Item 2
+One or two plain sentences per change, no internal names: what works now, or works better.
 
-### No Breaking Changes
-- All existing functionality preserved
+## In practice
+
+- A real example: the portal, the question, the result before and after
+- What to do, if anything (update, change a setting); say so when nothing is needed
+
+## Technical notes
+
+- PRs, new fields, configuration, checks
+- Internal changes with no effect on users go only here
 
 **Full Changelog**: https://github.com/ondata/ckan-mcp-server/compare/v0.X-1.Y...v0.X.Y
 EOF
