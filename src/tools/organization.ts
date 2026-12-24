@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanOrganization } from "../types.js";
 import { makeCkanRequest, formatCkanError, CkanApiError } from "../utils/http.js";
-import { localize } from "../utils/multilingual.js";
+import { localize, noteLanguages } from "../utils/multilingual.js";
 import { truncateText, formatDate, addDemoFooter, wrapUntrusted, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE } from "../utils/formatting.js";
 import { getOrganizationViewUrl } from "../utils/url-generator.js";
 import { stripAccents } from "../utils/search.js";
@@ -215,7 +215,7 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
 
             if (params.response_format === ResponseFormat.JSON) {
               const output = { count: items.length, organizations };
-              return jsonToolResult(output);
+              return jsonToolResult(noteLanguages(output, searchResult));
             }
 
             let markdown = `# CKAN Organizations\n\n`;
@@ -230,7 +230,7 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
             }
 
             return {
-              content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+              content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, searchResult))) }]
             };
           }
           throw error;
@@ -238,7 +238,7 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactOrganizationList(result);
-          return jsonToolResult(compact);
+          return jsonToolResult(noteLanguages(compact, result));
         }
 
         let markdown = `# CKAN Organizations\n\n`;
@@ -262,7 +262,7 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
         }
 
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {
@@ -321,12 +321,12 @@ Typical workflow: ckan_organization_show → ckan_package_show (inspect a datase
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactOrganizationShow(result, params.server_url);
-          return jsonToolResult(compact);
+          return jsonToolResult(noteLanguages(compact, result));
         }
 
         const markdown = formatOrganizationShowMarkdown(result, params.server_url);
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {
@@ -411,7 +411,7 @@ Typical workflow: ckan_organization_search → ckan_organization_show (get detai
             ...(orgFacets.length === 0 ? { _note: EMPTY_RESULT_NOTE } : {})
           };
 
-          return jsonToolResult(jsonResult);
+          return jsonToolResult(noteLanguages(jsonResult, result));
         }
 
         // Markdown format
@@ -436,7 +436,7 @@ Typical workflow: ckan_organization_search → ckan_organization_show (get detai
         }
 
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {

@@ -14,7 +14,7 @@ Error paths respect the requested format too: with `response_format: "json"` a f
 
 ## One text per language
 
-Some portals (opendata.swiss) store one text per language where CKAN has a string. Titles, names and descriptions of datasets, resources, organizations and groups are reduced to one string in every format: English, else the first language with a value. For the other languages, read `api_json_url`, or `fields` in `ckan_package_show`.
+Some portals (opendata.swiss) store one text per language where CKAN has a string. Titles, names and descriptions of datasets, resources, organizations and groups are reduced to one string in every format: English, else the first language with a value. When other texts are left out, `_note` lists the languages. To get them, read `api_json_url`, or `fields` in `ckan_package_show`.
 
 ## Notes from the server (`_note`)
 
@@ -23,6 +23,7 @@ Some portals (opendata.swiss) store one text per language where CKAN has a strin
 - **Nothing found**: `ckan_package_search`, `ckan_find_relevant_datasets`, `ckan_list_resources`, `ckan_datastore_search`, `ckan_datastore_search_sql`, `ckan_organization_search` and `ckan_group_search` say that no data was found and that other sources must not fill the gap. An empty page of a result that has data (`rows: 0`, `limit: 0`, SQL with `LIMIT 0` or an `OFFSET`, an offset past the end, a `format_filter` that excludes every resource) has no note: read `count`, `total` or `total_resources`.
 - **Resource URLs**: `ckan_package_show` and `ckan_list_resources` say that the URLs they list were not checked, and that a 403 or 404 may come from the portal's download policy.
 - **License**: `ckan_package_show` and `ckan_list_resources` say that no license is assumed when `license_declared` is `false`, with the number of resources left without one if some declare it.
+- **Languages**: every tool that shows titles says which languages were left out, see "One text per language".
 
 ---
 

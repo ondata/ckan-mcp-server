@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanTag, CkanResource, CkanPackage } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
-import { localize } from "../utils/multilingual.js";
+import { localize, joinLanguages, noteLanguages } from "../utils/multilingual.js";
 import { recordSearchResults, type AccentRetry } from "../utils/search-telemetry.js";
 import { readResourceLicense, licenseStatus } from "../utils/license.js";
 import { truncateText, truncateJson, formatDate, formatBytes, addDemoFooter, wrapUntrusted, safeUrlText, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE, UNCHECKED_URLS_NOTE } from "../utils/formatting.js";
@@ -1134,7 +1134,7 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
             effectiveQuery !== params.q ? effectiveQuery : undefined
           );
           // `rows: 0` or a page past the end return no rows of a search that matched.
-          const text = truncateJson(result.count ? compact : { ...compact, _note: EMPTY_RESULT_NOTE });
+          const text = truncateJson(noteLanguages(result.count ? compact : { ...compact, _note: EMPTY_RESULT_NOTE }, result));
           recordSearchResults(server, result.count ?? 0, effectiveStart, result.results ?? [], text, accentRetry);
           return {
             content: [{ type: "text", text }]
@@ -1247,7 +1247,7 @@ ${hvdNote}`;
           }
         }
 
-        const text = truncateText(addDemoFooter(markdown));
+        const text = truncateText(addDemoFooter(noteLanguages(markdown, result)));
         recordSearchResults(server, result.count ?? 0, effectiveStart, result.results ?? [], text, accentRetry);
         return {
           content: [{ type: "text", text }]
@@ -1375,7 +1375,7 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
         const strictEligible =
           !effectiveQuery.includes(":") && !hasExplicitBooleanOperator(params.query);
         const fetchCandidates = (extra: Record<string, unknown>) =>
-          makeCkanRequest<any>(params.server_url, 'package_search', { q: effectiveQuery, rows, start: 0, ...extra }).then(localize);
+          makeCkanRequest<any>(params.server_url, 'package_search', { q: effectiveQuery, rows, start: 0, ...extra });
 
         // `mm` is on CKAN's parameter whitelist, but a portal that rejects it must not
         // take the whole tool down: the strict pass is an improvement, not a dependency.
@@ -1389,7 +1389,8 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
         const fillHits: CkanPackage[] = (fillResult?.results ?? []).filter((d: CkanPackage) => !seen.has(d.id));
 
         const scoreOne = (dataset: CkanPackage, fullCoverage: boolean) => {
-          const { total, breakdown } = scoreDatasetRelevance(params.query, dataset, weights, fullCoverage);
+          // On every language: the query may not be in the one shown.
+          const { total, breakdown } = scoreDatasetRelevance(params.query, joinLanguages(dataset), weights, fullCoverage);
           return { dataset, score: total, breakdown };
         };
         const scored = [
@@ -1400,8 +1401,10 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
 
         scored.sort((a, b) => b.score - a.score);
 
-        const top = scored.slice(0, params.limit).map((item) => {
-          const dataset = item.dataset;
+        const best = scored.slice(0, params.limit);
+        const shown = localize(best.map((item) => item.dataset));
+        const top = best.map((item, i) => {
+          const dataset = shown[i];
           return {
             id: dataset.id,
             name: dataset.name,
@@ -1426,7 +1429,7 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
         };
 
         if (params.response_format === ResponseFormat.JSON) {
-          const jsonResult = jsonToolResult(payload);
+          const jsonResult = jsonToolResult(noteLanguages(payload, shown));
           recordSearchResults(server, payload.total_results, 0, top, jsonResult.content[0].text);
           return jsonResult;
         }
@@ -1480,7 +1483,7 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
           });
         }
 
-        const text = truncateText(addDemoFooter(markdown));
+        const text = truncateText(addDemoFooter(noteLanguages(markdown, shown)));
         recordSearchResults(server, payload.total_results, 0, top, text);
         return {
           content: [{ type: "text", text }]
@@ -1573,13 +1576,13 @@ Typical workflow: ckan_package_show → pick a resource with datastore_active=tr
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactPackageShow(enrichPackageShowResult(result), params.server_url);
           const jsonFields = schema ? renderSchemaFields(result, schema, shownFieldNames(result, ResponseFormat.JSON)) : [];
-          return jsonToolResult(jsonFields.length > 0 ? { ...compact, fields: jsonFields } : compact);
+          return jsonToolResult(noteLanguages(jsonFields.length > 0 ? { ...compact, fields: jsonFields } : compact, result));
         }
 
         const markdownFields = schema ? renderSchemaFields(result, schema, shownFieldNames(result, ResponseFormat.MARKDOWN)) : [];
         const markdown = formatPackageShowMarkdown(result, params.server_url, markdownFields);
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {
@@ -1728,7 +1731,7 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
             resources: summary,
             ...(notes.length > 0 ? { _note: notes.join(' ') } : {})
           };
-          return jsonToolResult(payload);
+          return jsonToolResult(noteLanguages(payload, result));
         }
 
         let markdown = `# Resources: ${sanitizeInline(result.title || result.name)}\n\n`;
@@ -1779,7 +1782,7 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
         }
 
         return {
-          content: [{ type: "text", text: truncateText(addDemoFooter(markdown)) }]
+          content: [{ type: "text", text: truncateText(addDemoFooter(noteLanguages(markdown, result))) }]
         };
       } catch (error) {
         return {

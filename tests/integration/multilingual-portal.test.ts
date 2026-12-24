@@ -6,7 +6,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { registerPackageTools } from "../../src/tools/package.js";
 import { registerOrganizationTools } from "../../src/tools/organization.js";
 import { registerGroupTools } from "../../src/tools/group.js";
-import { localize } from "../../src/utils/multilingual.js";
+import { registerAnalyzeTools } from "../../src/tools/analyze.js";
+import { localize, noteLanguages } from "../../src/utils/multilingual.js";
 import { __resetCacheForTests } from "../../src/utils/cache.js";
 
 vi.mock("axios");
@@ -25,7 +26,7 @@ const SEARCH = { count: 1, results: [DATASET], search_facets: { organization: { 
 
 async function call(name: string, args: Record<string, unknown>): Promise<string> {
   const mcp = new McpServer({ name: "test", version: "0.0.0" });
-  for (const register of [registerPackageTools, registerOrganizationTools, registerGroupTools]) register(mcp);
+  for (const register of [registerPackageTools, registerOrganizationTools, registerGroupTools, registerAnalyzeTools]) register(mcp);
   const client = new Client({ name: "test-client", version: "0.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([mcp.connect(b), client.connect(a)]);
@@ -45,6 +46,7 @@ describe("portals with one text per language", () => {
     ["ckan_find_relevant_datasets", { query: "trains" }, SEARCH, ["Trains", "Office"]],
     ["ckan_package_show", { id: "d1" }, DATASET, ["Trains", "Train list", "Office", "SHP"]],
     ["ckan_list_resources", { id: "d1" }, DATASET, ["Trains", "SHP"]],
+    ["ckan_analyze_datasets", { q: "trains" }, { ...SEARCH, fields: [], total: 1 }, ["Trains", "Office"]],
     ["ckan_organization_list", { all_fields: true }, [ORG], ["Office"]],
     ["ckan_organization_show", { id: "oevch" }, { ...ORG, packages: [DATASET] }, ["Office", "About the office", "Trains"]],
     ["ckan_organization_search", { pattern: "oev" }, SEARCH, ["Office"]],
@@ -58,15 +60,45 @@ describe("portals with one text per language", () => {
     expect(markdown).not.toContain("[object Object]");
     for (const value of expected) expect(markdown).toContain(value);
     expect(json).toContain(expected[0]);
-    expect(json).not.toContain(`${expected[0]} (de)`);
+    expect(json).not.toContain(`"title":{`);
+    expect(JSON.parse(json)._note).toContain("(de, en, fr, it)");
+    expect(markdown.split("(de, en, fr, it)")).toHaveLength(2);
+    expect(markdown.indexOf("(de, en, fr, it)")).toBeLessThan(250);
+  });
+
+  it("scores a title in a language that is not the one shown", async () => {
+    const result = { count: 1, results: [{ ...DATASET, title: { de: "Zugverkehr", en: "Rail traffic" } }] };
+    vi.mocked(axios.get).mockResolvedValue({ data: { success: true, result } });
+    const out = JSON.parse(await call("ckan_find_relevant_datasets", { query: "Zugverkehr", response_format: "json" }));
+    expect(out.results[0].title).toBe("Rail traffic");
+    expect(out.results[0].breakdown.title).toBe(out.weights.title);
+  });
+
+  it("the facet fallback of ckan_organization_list has the note too", async () => {
+    vi.mocked(axios.get).mockImplementation(async (url) => {
+      if (String(url).includes("organization_list")) throw Object.assign(new Error("500"), { isAxiosError: true, response: { status: 500, data: {} } });
+      return { data: { success: true, result: SEARCH } };
+    });
+    vi.mocked(axios.isAxiosError).mockReturnValue(true);
+    const out = JSON.parse(await call("ckan_organization_list", { all_fields: true, response_format: "json" }));
+    expect(out.organizations[0].title).toBe("Office");
+    expect(out._note).toContain("(de, en, fr, it)");
   });
 });
 
 describe("localize", () => {
+  it("has nothing to say when no other text is left out", () => {
+    for (const input of [{ title: "Plain" }, { title: { de: "a.csv", en: "a.csv" } }, { title: { de: "", en: "Train" } }]) {
+      expect(noteLanguages({ a: 1 }, localize(input))).toEqual({ a: 1 });
+      expect(noteLanguages("# T\n\nbody", localize(input))).toBe("# T\n\nbody");
+    }
+    expect(noteLanguages({ _note: "First." }, localize({ title: { de: "Zug", en: "Train" } }))._note).toMatch(/^First\. Texts exist/);
+  });
+
   it("takes English, else the first language with a value", () => {
-    expect(localize({ title: { de: "Zug", en: "Train" } })).toEqual({ title: "Train" });
-    expect(localize({ title: { de: "", en: "", fr: "Train" } })).toEqual({ title: "Train" });
-    expect(localize({ title: { de: null, "en-GB": "Lorry" } })).toEqual({ title: "Lorry" });
+    expect(localize({ title: { de: "Zug", en: "Train" } })).toMatchObject({ title: "Train" });
+    expect(localize({ title: { de: "", en: "", fr: "Train" } })).toMatchObject({ title: "Train" });
+    expect(localize({ title: { de: null, "en-GB": "Lorry" } })).toMatchObject({ title: "Lorry" });
     expect(localize({ title: { de: "", en: "" } })).toEqual({ title: "" });
   });
 

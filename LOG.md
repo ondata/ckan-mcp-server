@@ -4,7 +4,7 @@
 
 ### Portals with one text per language (opendata.swiss) (not released)
 
-opendata.swiss stores `title: {de, en, fr, it}`. Markdown showed `[object Object]` for titles, organizations and resource names; JSON gave the dictionary where `docs/JSON-OUTPUT.md` promises a string; `ckan_find_relevant_datasets` and `ckan_group_list` with `all_fields` failed (`text.normalize is not a function`). The new `localize()` (`src/utils/multilingual.ts`) reduces these texts to one string, English else the first with a value, right after the request. It looks at the value, not at the portal, so no `portals.json` entry is needed. The dataset `description` keeps every language in `fields`.
+opendata.swiss stores `title: {de, en, fr, it}`. Markdown showed `[object Object]` for titles, organizations and resource names; JSON gave the dictionary where `docs/JSON-OUTPUT.md` promises a string; `ckan_find_relevant_datasets` and `ckan_group_list` with `all_fields` failed (`text.normalize is not a function`). The new `localize()` (`src/utils/multilingual.ts`) reduces these texts to one string, English else the first with a value, right after the request. The response lists the languages left out, and `ckan_find_relevant_datasets` scores all of them. It looks at the value, not at the portal, so no `portals.json` entry is needed. The dataset `description` keeps every language in `fields`.
 
 ### `ckan_datastore_search`: filters lost by the portal no longer give wrong rows (not released)
 
