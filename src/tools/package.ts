@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanTag, CkanResource, CkanPackage } from "../types.js";
 import { makeCkanRequest, formatCkanError } from "../utils/http.js";
 import { recordSearchResults, type AccentRetry } from "../utils/search-telemetry.js";
-import { truncateText, truncateJson, formatDate, formatBytes, addDemoFooter, wrapUntrusted, safeUrlText, formatError, jsonToolResult, sanitizeInline } from "../utils/formatting.js";
+import { truncateText, truncateJson, formatDate, formatBytes, addDemoFooter, wrapUntrusted, safeUrlText, formatError, jsonToolResult, sanitizeInline, EMPTY_RESULT_NOTE, UNCHECKED_URLS_NOTE } from "../utils/formatting.js";
 import { getDatasetSchema, renderSchemaFields, formatFieldsMarkdown, type RenderedField } from "../utils/scheming.js";
 import { getDatasetViewUrl, extractSourcePortal } from "../utils/url-generator.js";
 import { resolveSearchQuery, normalizeMatchAll, stripAccents, hasAccents, isPlainMultiTermQuery, buildOrQuery, mayNeedTextWrapping, hasExplicitBooleanOperator } from "../utils/search.js";
@@ -576,6 +576,7 @@ export const formatPackageShowMarkdown = (result: CkanPackage, serverUrl: string
 
   if (result.resources && result.resources.length > 0) {
     markdown += `## Resources (${result.resources.length})\n\n`;
+    if (result.resources.some((r: CkanResource) => r.url)) markdown += `> **Note**: ${UNCHECKED_URLS_NOTE}\n\n`;
     for (const resource of result.resources) {
       markdown += `### ${sanitizeInline(resource.name || 'Unnamed Resource')}\n\n`;
       markdown += `- **ID**: \`${sanitizeInline(resource.id)}\`\n`;
@@ -821,6 +822,7 @@ export function compactPackageShow(result: CkanPackage, serverUrl?: string): obj
       last_modified: r.last_modified || null,
       ...(serverUrl ? { api_json_url: `${getPortalActionBase(serverUrl)}/resource_show?id=${r.id}` } : {})
     })),
+    ...((result.resources || []).some((r: CkanResource) => r.url) ? { _note: UNCHECKED_URLS_NOTE } : {}),
     ...(serverUrl ? {
       view_url: getDatasetViewUrl(serverUrl, result),
       api_json_url: `${getPortalActionBase(serverUrl)}/package_show?id=${result.id}`
@@ -1121,7 +1123,8 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
             params.server_url,
             effectiveQuery !== params.q ? effectiveQuery : undefined
           );
-          const text = truncateJson(compact);
+          // `rows: 0` or a page past the end return no rows of a search that matched.
+          const text = truncateJson(result.count ? compact : { ...compact, _note: EMPTY_RESULT_NOTE });
           recordSearchResults(server, result.count ?? 0, effectiveStart, result.results ?? [], text, accentRetry);
           return {
             content: [{ type: "text", text }]
@@ -1213,7 +1216,7 @@ ${hvdNote}`;
           }
         } else {
           markdown += `No datasets found matching your query.\n`;
-          markdown += `\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n`;
+          markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
           if (isPlainMultiTermQuery(params.q)) {
             // CKAN's dismax applies mm='2<-1 5<80%', so a plain multi-term query is
             // already a partial match: spelling out OR relaxes it the rest of the way
@@ -1406,7 +1409,8 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
           total_results: searchResult.count ?? 0,
           all_terms_results: strictResult ? (strictResult.count ?? 0) : null,
           returned: top.length,
-          results: top
+          results: top,
+          ...(top.length === 0 ? { _note: EMPTY_RESULT_NOTE } : {})
         };
 
         if (params.response_format === ResponseFormat.JSON) {
@@ -1432,7 +1436,7 @@ Typical workflow: ckan_find_relevant_datasets → ckan_package_show (inspect top
 
         if (top.length === 0) {
           markdown += 'No datasets matched the query terms.\n';
-          markdown += `\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n`;
+          markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
           if (isPlainMultiTermQuery(params.query)) {
             // Same tip as ckan_package_search: one or two absent terms are enough to
             // fail `mm`. On dati.comune.milano.it `popolazione residente cittadinanza
@@ -1699,7 +1703,10 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
             total_resources: resources.length,
             filtered_resources: summary.length,
             format_filter: formatFilter ?? null,
-            resources: summary
+            resources: summary,
+            ...(resources.length === 0
+              ? { _note: EMPTY_RESULT_NOTE }
+              : summary.some((r) => r.url) ? { _note: UNCHECKED_URLS_NOTE } : {})
           };
           return jsonToolResult(payload);
         }
@@ -1715,7 +1722,7 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
 
         if (summary.length === 0) {
           markdown += `No resources found in this dataset.\n`;
-          markdown += `\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n`;
+          markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
         } else {
           markdown += `| Name | Format | Size | DataStore | ID |\n`;
           markdown += `| --- | --- | --- | --- | --- |\n`;

@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { ResponseFormat, ResponseFormatSchema, CkanField } from "../types.js";
 import { makeCkanRequest, formatCkanError, CkanApiError } from "../utils/http.js";
-import { truncateText, truncateJson, addDemoFooter, formatError, jsonToolResult, sanitizeInline, safeUrlText } from "../utils/formatting.js";
+import { truncateText, truncateJson, addDemoFooter, formatError, jsonToolResult, sanitizeInline, safeUrlText, EMPTY_RESULT_NOTE } from "../utils/formatting.js";
 import { getDatastoreDumpUrl } from "../utils/portal-config.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -87,7 +87,7 @@ export function formatDatastoreSearchMarkdown(
     markdown += '\n';
   } else {
     markdown += 'No records found.\n';
-    markdown += '\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n';
+    markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
   }
 
   if (hasMoreRows(result, offset)) {
@@ -139,7 +139,7 @@ export function formatDatastoreSqlMarkdown(
     markdown += '\n';
   } else {
     markdown += 'No records returned by the SQL query.\n';
-    markdown += '\n> **Note**: No data was found on this portal. Do not use information from other sources to supplement this result.\n';
+    markdown += `\n> **Note**: ${EMPTY_RESULT_NOTE}\n`;
   }
 
   return markdown;
@@ -266,11 +266,14 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
         );
 
         if (params.response_format === ResponseFormat.JSON) {
+          // `limit: 0` or an offset past the end return no rows of a table that has some.
+          const emptyTable = !result.records?.length && !result.total;
           const compact = {
             ...compactDatastoreResult(result),
             ...(hasMoreRows(result, params.offset)
               ? { full_table_csv_url: getDatastoreDumpUrl(params.server_url, params.resource_id) }
-              : {})
+              : {}),
+            ...(emptyTable ? { _note: EMPTY_RESULT_NOTE } : {})
           };
           return {
             content: [{ type: "text", text: truncateJson(compact) }]
@@ -336,7 +339,9 @@ Security note: SQL queries are forwarded directly to the CKAN DataStore API. The
 
         if (params.response_format === ResponseFormat.JSON) {
           const compact = compactDatastoreResult(result);
-          return jsonToolResult(compact);
+          // SQL results have no total: with `LIMIT 0` (column discovery) or an OFFSET, no rows does not mean no data.
+          const mayHideRows = /\blimit\s+0\b|\boffset\s+[1-9]/i.test(sql);
+          return jsonToolResult(result.records?.length || mayHideRows ? compact : { ...compact, _note: EMPTY_RESULT_NOTE });
         }
 
         const markdown = formatDatastoreSqlMarkdown(result, params.server_url, sql);
