@@ -1608,6 +1608,32 @@ describe('formatCkanError', () => {
     expect(text).toContain('limit: 0');
   });
 
+  it('409 SQL syntax error also tells to write aliases with AS', () => {
+    const reason = 'query: (psycopg2.errors.SyntaxError) syntax error at or near "rows"';
+    const text = formatCkanError(new CkanApiError(`CKAN API error (409): ${reason}`, 409, 'datastore_search_sql', undefined, reason), 'ckan_datastore_search_sql');
+    expect(text).toContain('`COUNT(*) AS n`');
+    expect(text).toContain('must be in double quotes');
+  });
+
+  it.each([undefined, 'Rate limited'])('429 tells to wait and send calls one at a time (CKAN reason: %s)', (reason) => {
+    const text = formatCkanError(new CkanApiError('CKAN API error (429): Too Many Requests', 429, 'datastore_search', undefined, reason), 'ckan_datastore_search');
+    expect(text).toContain('limiting requests');
+    expect(text).toContain('one at a time');
+  });
+
+  it('403 on package_show with a CKAN reason says the dataset is not public', () => {
+    const reason = "Accès non autorisé: L'utilisateur n'est pas autorisé à lire le jeu de données x";
+    const text = formatCkanError(new CkanApiError(`CKAN API error (403): ${reason}`, 403, 'package_show', undefined, reason), 'ckan_package_show');
+    expect(text).toContain('not public on this portal');
+    expect(text).not.toContain('firewall');
+  });
+
+  it('403 on package_show without a CKAN reason stays a firewall refusal', () => {
+    const text = formatCkanError(new CkanApiError('CKAN API error (403): Forbidden', 403, 'package_show'), 'ckan_package_show');
+    expect(text).toContain('firewall');
+    expect(text).not.toContain('not public');
+  });
+
   it('409 on datastore_search_sql for another reason keeps the generic SQL hint', () => {
     const err = new CkanApiError('CKAN API error (409): query: permission denied for relation x', 409, 'datastore_search_sql', undefined, 'query: permission denied for relation x');
     const text = formatCkanError(err, 'ckan_datastore_search_sql');

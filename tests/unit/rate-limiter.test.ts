@@ -88,6 +88,12 @@ describe('UpstreamRateLimiter', () => {
     await expect(limiter.acquire('slow.portal')).rejects.toThrow('ms');
   });
 
+  it('RateLimitError message tells to send calls one at a time', async () => {
+    const limiter = new UpstreamRateLimiter({ enabled: true, rps: 1, burst: 1, maxWaitMs: 10 });
+    await limiter.acquire('slow.portal');
+    await expect(limiter.acquire('slow.portal')).rejects.toThrow('one at a time');
+  });
+
   it('waits and proceeds when within maxWaitMs', async () => {
     vi.useFakeTimers();
     const limiter = new UpstreamRateLimiter({ enabled: true, rps: 10, burst: 1, maxWaitMs: 5000 });

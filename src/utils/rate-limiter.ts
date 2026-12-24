@@ -8,7 +8,7 @@
 export class RateLimitError extends Error {
   constructor(hostname: string, waitMs: number) {
     super(
-      `Rate limit exceeded for ${hostname}: would need to wait ${Math.round(waitMs)}ms`
+      `Rate limit exceeded for ${hostname}: would need to wait ${Math.round(waitMs)}ms. Send calls to this portal one at a time, not in parallel.`
     );
     this.name = "RateLimitError";
   }

@@ -1071,10 +1071,11 @@ Typical workflow: ckan_status_show (check locale) → ckan_package_search (query
         const apiParams: Record<string, any> = {
           q: convertNowForExtraFields(effectiveQuery),
           rows: effectiveRows,
-          start: effectiveStart,
-          include_private: params.include_drafts
+          start: effectiveStart
         };
 
+        // Only when asked for: podatki.gov.si answers 400 to the parameter, even to `false`.
+        if (params.include_drafts) apiParams.include_private = true;
         if (params.fq) apiParams.fq = convertNowForExtraFields(params.fq);
         if (effectiveSort) apiParams.sort = effectiveSort;
         if (params.facet_field && params.facet_field.length > 0) {
