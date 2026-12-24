@@ -153,13 +153,24 @@ async function fetchPortals(): Promise<PortalList> {
   return inflightFetch;
 }
 
+/**
+ * Whether `a` is the better entry for a host listed twice: one with datasets first (the
+ * others are pages or wrong paths), then https, then more datasets.
+ */
+function isBetterEntry(a: DatashadesPortal, b: DatashadesPortal): boolean {
+  const rank = (p: DatashadesPortal) => [p.DatasetsNumber > 0 ? 1 : 0, p.Href.startsWith("https://") ? 1 : 0, p.DatasetsNumber || 0];
+  const [ra, rb] = [rank(a), rank(b)];
+  const i = ra.findIndex((value, k) => value !== rb[k]);
+  return i >= 0 && ra[i] > rb[i];
+}
+
 function deduplicateByHostname(portals: DatashadesPortal[]): DatashadesPortal[] {
   const seen = new Map<string, DatashadesPortal>();
   for (const p of portals) {
     try {
       const hostname = new URL(p.Href).hostname;
       const existing = seen.get(hostname);
-      if (!existing || p.Href.startsWith("https://")) {
+      if (!existing || isBetterEntry(p, existing)) {
         seen.set(hostname, p);
       }
     } catch { /* skip malformed URLs */ }

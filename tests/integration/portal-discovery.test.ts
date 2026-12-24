@@ -78,6 +78,22 @@ describe("ckan_find_portals", () => {
     expect(result.content[0].text).not.toContain("ckan.example.org");
   });
 
+  // The registry lists some hosts more than once, e.g. catalogue.data.wa.gov.au (2,933
+  // datasets) and catalogue.data.wa.gov.au/dataset/data/ (0): the order must not matter.
+  it.each([
+    ["the entry with datasets", ["https://a.org/", 2933], ["https://a.org/dataset/data/", 0]],
+    ["the entry with datasets, even without https", ["http://a.org/", 54], ["https://a.org/x/", 0]],
+    ["https, when both have datasets", ["https://a.org/", 10], ["http://a.org/", 12]],
+    ["the entry with more datasets, all else equal", ["https://a.org/data", 20], ["https://a.org/", 10]]
+  ] as [string, [string, number], [string, number]][])("keeps %s for a host listed twice", async (_label, kept, dropped) => {
+    const entries = [kept, dropped].map(([href, n]) => ({ ...portal(href, "A", "Italy"), DatasetsNumber: n }));
+    for (const portals of [entries, [...entries].reverse()]) {
+      stubFetch(vi.fn(async () => new Response(JSON.stringify({ portals }))));
+      const { portals: found } = JSON.parse((await callFindPortals({ response_format: "json" })).content[0].text);
+      expect(found.map((p: { url: string }) => p.url)).toEqual([kept[0]]);
+    }
+  });
+
   it("reports a non-2xx registry answer as an error", async () => {
     stubFetch(vi.fn().mockResolvedValue(new Response("down", { status: 503, statusText: "Service Unavailable" })));
 

@@ -16,6 +16,10 @@ Parameters (all optional):
 Only portals with `status: "active"` are returned.
 Results are sorted by `DatasetsNumber` descending.
 
+#### Scenario: Host listed more than once
+- **WHEN** the list has several entries for the same host
+- **THEN** one is returned, whatever their order: an entry with datasets over one without, then https over http, then the one with more datasets
+
 #### Scenario: Search by country
 - **WHEN** user calls `ckan_find_portals` with `country: "Italy"`
 - **THEN** returns active portals whose `country_name` contains "Italy" (case-insensitive), sorted by dataset count desc
