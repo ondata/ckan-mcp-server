@@ -93,7 +93,7 @@ describe("Markdown injection from upstream strings (GHSA-r5rr)", () => {
   });
 
   it("ckan_find_portals: a registry title cannot close the link or open its own", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ portals: [{
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ portals: [{
       Href: "https://portal.example",
       SiteInfo: { site_title: "Evil](https://evil.example/phish", locale_default: `it${FORGED}` },
       Coordinates: { country_name: `Italy${FORGED}` },
@@ -142,7 +142,7 @@ describe("Markdown injection from upstream strings (GHSA-r5rr)", () => {
   });
 
   it("ckan_find_portals: a registry Href with a closing paren cannot end the link early", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ portals: [{
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ portals: [{
       Href: "https://portal.example/a) [phish](https://evil.example",
       SiteInfo: { site_title: "Portal", locale_default: "it" },
       Coordinates: { country_name: "Italy" },
@@ -155,6 +155,7 @@ describe("Markdown injection from upstream strings (GHSA-r5rr)", () => {
 
     const text = await call(registerPortalDiscoveryTools, "ckan_find_portals", {});
 
+    expect(text).toContain("| Italy |"); // the row is there, not an error message
     expect(text).not.toContain("[phish](https://evil.example");
   });
 });

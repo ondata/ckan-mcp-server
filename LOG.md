@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+### `ckan_find_portals` reads a small daily list (not released)
+
+It downloaded the whole datashades.info registry, 22 MB without compression: 41 of 63 calls on the Worker took over 1 s, about 5 s median, and the 6 h cache rarely helped (14 of 15 calls slow when the previous one was 1 to 6 hours earlier). A daily GitHub Action (`update-portal-list.yml`) now writes `data/ckan_portals.json`, 945 active portals in 30 KB compressed, and the tool reads it from `raw.githubusercontent.com`. Order: daily copy up to 7 days old, registry, last good list in the cache, older copy. The answer gives the date of the list (`list_date` in JSON). The script refuses an empty or halved registry. For a host listed more than once the kept entry no longer depends on the order: one with datasets, then https, then more datasets (sorting the copy had turned catalogue.data.wa.gov.au from 2,933 datasets into a wrong address with 0). OpenSpec change `add-portal-list-snapshot`. The two injection tests for this tool now build a new `Response` per request: one of them would have passed on an error message.
+
 ### Worker telemetry: `cache_hit` describes the call it is logged with (not released)
 
 The value came from one module-level variable holding the last lookup of the isolate. `ckan_package_show` therefore logged the schema lookup that follows the dataset (1,534 "hits" out of 1,829 in two weeks, at 213 ms median), `ckan_find_portals` a value left by an earlier call, and concurrent calls could swap values. Lookups are now collected per call with `AsyncLocalStorage` (`src/utils/cache-telemetry.ts`): `true` when all came from the cache, `false` when at least one went out, absent when the call needed neither. Direct requests (`safeFetch`: MQA, SPARQL) count as sent out (Greptile finding). `getLastCacheHit()` removed; `node:async_hooks` is external in the Worker build (`nodejs_compat` provides it). Answers to callers do not change. Archived records keep the old values: `data/README.md` says so.

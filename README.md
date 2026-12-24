@@ -334,7 +334,7 @@ The MCP server will be available at `http://localhost:3000/mcp`. See [`docker/RE
 
 ### Portal Discovery
 
-- **ckan_find_portals**: Discover CKAN portals worldwide by country, language, or topic (uses datashades.info live registry of ~950 portals)
+- **ckan_find_portals**: Discover CKAN portals worldwide by country, language, or topic (uses the datashades.info registry of ~950 portals, refreshed daily)
 
 ### Catalog Analysis
 
