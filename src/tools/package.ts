@@ -848,113 +848,46 @@ export function registerPackageTools(server: McpServer) {
     "ckan_package_search",
     {
       title: "Search CKAN Datasets",
-      description: `Search for datasets (packages) on a CKAN server using Solr query syntax.
-
-Supports full Solr search capabilities including filters, facets, and sorting.
-Use this to discover datasets matching specific criteria.
-
-Note on parser behavior:
-Some CKAN portals use a restrictive default query parser that can break long OR queries.
-For those portals, this tool may force the query into 'text:(...)' based on per-portal config.
-You can override with 'query_parser' to force or disable this behavior per request.
-
-Important - Date field semantics:
-  - issued: publisher's content publish date when available (best proxy for "created/published")
-  - modified: publisher's content update date when available
-  - metadata_created: CKAN record creation timestamp (publish time on source portals,
-    harvest time on aggregators; fallback for "created" if issued missing)
-  - metadata_modified: CKAN record update timestamp (publish time on source portals,
-    harvest time on aggregators; use for "updated/modified in last X")
-
-Natural language mapping (important for tool callers):
-  - "created"/"published" -> prefer issued; fallback to metadata_created
-  - "updated"/"modified" -> prefer modified; fallback to metadata_modified
-  - For "recent in last X", consider using content_recent (issued with metadata_created fallback)
-
-Filter query (fq) rules:
-  - OR inside one field: fq=type:("A" OR "B"). Never type:"A" OR type:"B": the filter is
-    silently ignored and the entire catalog comes back.
-  - CKAN extras are indexed as extras_<field>: fq=extras_hvd_category:"<value>"
-
-Content-recent helper:
-  - content_recent: if true, rewrites the query to use issued with a fallback to
-    metadata_created when issued is missing.
-  - content_recent_days: window for content_recent (default 30 days).
-
-Returns:
-  Search results with:
-  - count: Number of results found
-  - results: Array of dataset objects
-  - facets: Facet counts (if facet_field specified)
-  - search_facets: Detailed facet information
-
-Query Syntax (parameter q):
-  Boolean operators:
-    - AND / &&: "water AND climate"
-    - OR / ||: "health OR sanità"
-    - NOT / !: "data NOT personal"
-    - +required -excluded: "+title:water -title:sea"
-    - Grouping: "(title:water OR title:climate) AND tags:environment"
-
-  Wildcards:
-    - *: "title:environment*" (matches environmental, environments, etc.)
-    - Note: Left truncation (*water) not supported
-
-  Fuzzy search (edit distance):
-    - ~: "title:rest~" or "title:rest~1" (finds "test", "best", "rest")
-
-  Proximity search (words within N positions):
-    - "phrase"~N: "title:\"climate change\"~5"
-
-  Range queries:
-    - Inclusive [a TO b]: "num_resources:[5 TO 10]"
-    - Exclusive {a TO b}: "num_resources:{0 TO 100}"
-    - One side open: "metadata_modified:[2024-01-01T00:00:00Z TO *]"
-
-  Date math:
-    - NOW-1YEAR, NOW-6MONTHS, NOW-7DAYS, NOW-1HOUR
-    - NOW/DAY, NOW/MONTH (round down)
-    - Combined: "metadata_modified:[NOW-2MONTHS TO NOW]"
-    - Example: "metadata_created:[NOW-1YEAR TO *]"
-    - IMPORTANT: NOW syntax works on metadata_modified and metadata_created fields
-    - For 'modified' and 'issued' fields, NOW syntax is auto-converted to ISO dates
-    - Manual ISO dates always work: "modified:[2026-01-15T00:00:00Z TO *]"
-
-  Field existence:
-    - Exists: "field:*" or "field:[* TO *]"
-    - Not exists: "NOT field:*" or "-field:*"
-
-  Boosting (relevance scoring):
-    - Boost term: "title:water^2 OR notes:water" (title matches score higher)
-    - Constant score: "title:water^=1.5"
-
-Examples:
-  - Search all: { q: "*:*" }
-  - By tag: { q: "tags:sanità" }
-  - Boolean: { q: "(title:water OR title:climate) AND NOT title:sea" }
-  - Wildcard: { q: "title:environment*" }
-  - Fuzzy: { q: "title:health~2" }
-  - Proximity: { q: "notes:\"open data\"~3" }
-  - Date range: { q: "metadata_modified:[2024-01-01T00:00:00Z TO 2024-12-31T23:59:59Z]" }
-  - Date math: { q: "metadata_modified:[NOW-6MONTHS TO *]" }
-  - Date math (auto-converted): { q: "modified:[NOW-30DAYS TO NOW]" }
-  - Published in 2025 (content date): { fq: "issued:[2025-01-01T00:00:00Z TO 2025-12-31T23:59:59Z]" }
-  - First appeared on portal in 2025: { fq: "metadata_created:[2025-01-01T00:00:00Z TO 2025-12-31T23:59:59Z]" }
-  - Recent content (issued w/ fallback): { q: "*:*", content_recent: true, content_recent_days: 180 }
-  - Field exists: { q: "organization:* AND num_resources:[1 TO *]" }
-  - Boosting: { q: "title:climate^2 OR notes:climate" }
-  - Filter org: { fq: "organization:regione-siciliana" }
-  - Filter extras field (correct): { fq: "extras_hvd_category:\"http://data.europa.eu/bna/c_ac64a52d\"" }
-  - Filter extras OR (correct): { fq: "extras_hvd_category:(\"http://data.europa.eu/bna/c_ac64a52d\" OR \"http://data.europa.eu/bna/c_dd313021\")" }
-  - Get facets: { facet_field: ["organization"], rows: 0 }
+      description: `Search for datasets (packages) on a CKAN server using Solr query syntax, with filters, facets and sorting.
 
 Query language:
-  Before searching a portal, check its locale via ckan_status_show (field: "Portal Locale" / locale_default).
-  Translate query terms to the portal's language — searching in English on a non-English portal returns 0 results.
-  Examples: locale "it" → Italian terms; "uk_UA" → Ukrainian (Cyrillic); "fr_FR" → French.
-  Exception: multilingual portals (e.g. data.europa.eu, open.canada.ca) accept EN + native terms joined with OR.
+  Check the portal's locale first with ckan_status_show (locale_default) and search only in that
+  language: English terms on a non-English portal return 0 results. Exception: on multilingual
+  portals (e.g. data.europa.eu, open.canada.ca) join English and native terms with OR.
 
-Typical workflow: ckan_status_show (check locale) → ckan_package_search (query in portal's language) → ckan_package_show (get full metadata + resource IDs) → ckan_datastore_search (query tabular data)`,
+Which date field:
+  - "created"/"published": issued, the publisher's date; metadata_created if it is missing
+  - "updated"/"modified": modified, the publisher's date; metadata_modified if it is missing
+  - metadata_created and metadata_modified are the dates of the CKAN record: on aggregators, the
+    harvest. Use them for "first appeared / changed on this portal"
+  - "recent, last N days": content_recent: true with content_recent_days, which uses issued and
+    falls back to metadata_created
+
+Query syntax (q, and fq for filters):
+  - Boolean: (title:water OR title:climate) AND NOT title:sea
+  - Wildcard: title:environment* (not at the start of a word)
+  - Phrase: title:"climate change"
+  - Range: num_resources:[5 TO *], issued:[2025-01-01T00:00:00Z TO 2025-12-31T23:59:59Z]
+  - Relative dates: metadata_modified:[NOW-6MONTHS TO *]
+  - Field present: field:[* TO *]; missing: -field:[* TO *]
+  - Also fuzzy (title:rest~1), proximity ("open data"~3), boost (title:water^2 OR notes:water)
+  - OR inside one fq field: type:("A" OR "B"). Never type:"A" OR type:"B": the filter is silently
+    ignored and the entire catalog comes back
+  - CKAN extras are indexed as extras_<field>
+
+Examples:
+  - By tag: { q: "tags:sanità" }
+  - By organization and format: { q: "acqua", fq: "organization:regione-siciliana AND res_format:CSV" }
+  - Extras: { fq: "extras_hvd_category:("http://data.europa.eu/bna/c_ac64a52d" OR "http://data.europa.eu/bna/c_dd313021")" }
+  - Counts only: { facet_field: ["organization"], rows: 0 }
+
+More examples: https://github.com/ondata/ckan-mcp-server/blob/main/EXAMPLES.md
+
+Returns: count, results, and search_facets if facet_field is given.
+
+Some portals break long OR queries: there the tool wraps the query in text:(...); query_parser overrides it.
+
+Typical workflow: ckan_status_show (check locale) → ckan_package_search → ckan_package_show (metadata + resource IDs) → ckan_datastore_search (query tabular data)`,
       inputSchema: z.object({
         server_url: z.string()
           .url("Must be a valid URL")

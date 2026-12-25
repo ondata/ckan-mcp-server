@@ -536,6 +536,53 @@ ckan_package_search({
 })
 ```
 
+**On `issued` and `modified`** (publisher dates, not native Solr dates) the server converts `NOW` expressions to ISO dates:
+```typescript
+ckan_package_search({
+  server_url: "https://www.dati.gov.it/opendata",
+  q: "modified:[NOW-30DAYS TO NOW]",
+  rows: 20
+})
+```
+
+### Content Dates and Portal Dates
+
+**Published in 2025, by the publisher's date**:
+```typescript
+ckan_package_search({
+  server_url: "https://www.dati.gov.it/opendata",
+  fq: "issued:[2025-01-01T00:00:00Z TO 2025-12-31T23:59:59Z]"
+})
+```
+
+**First appeared on the portal in 2025** (on aggregators, the harvest date):
+```typescript
+ckan_package_search({
+  server_url: "https://www.dati.gov.it/opendata",
+  fq: "metadata_created:[2025-01-01T00:00:00Z TO 2025-12-31T23:59:59Z]"
+})
+```
+
+**Recent content**: `issued`, or `metadata_created` when `issued` is missing:
+```typescript
+ckan_package_search({
+  server_url: "https://www.dati.gov.it/opendata",
+  q: "*:*",
+  content_recent: true,
+  content_recent_days: 180
+})
+```
+
+### Filters on CKAN Extras
+
+Extra fields are indexed as `extras_<field>`. For several values of one field, put the `OR` inside the parentheses: `field:"A" OR field:"B"` in `fq` is silently ignored and returns the entire catalog.
+```typescript
+ckan_package_search({
+  server_url: "https://www.dati.gov.it/opendata",
+  fq: "extras_hvd_category:(\"http://data.europa.eu/bna/c_ac64a52d\" OR \"http://data.europa.eu/bna/c_dd313021\")"
+})
+```
+
 ### Complex Nested Queries
 
 Combine multiple operators for sophisticated searches.
