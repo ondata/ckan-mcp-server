@@ -52,9 +52,6 @@ export function registerStatusTools(server: McpServer) {
 Useful to verify server accessibility before making other requests.
 Also shows the count of High-Value Datasets (HVD) when the portal supports it.
 
-Args:
-  - server_url (string): Base URL of CKAN server
-
 Returns:
   Server status, version information, and HVD dataset count (if available)
 

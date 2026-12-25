@@ -347,12 +347,6 @@ Only SELECT queries are supported (read-only).
 
 If the query does not contain a LIMIT clause, one is injected automatically (default: ${DEFAULT_LIMIT}, max: ${MAX_LIMIT}).
 
-Args:
-  - endpoint_url (string): HTTPS URL of the SPARQL endpoint
-  - query (string): SPARQL SELECT query to execute, at most ${SPARQL_MAX_PARSE_LENGTH} characters (each run of blanks counts as one), without \\uXXXX escapes
-  - limit (number): Max rows to return (default: ${DEFAULT_LIMIT}). Ignored if query already contains LIMIT.
-  - response_format ('markdown' | 'json'): Output format
-
 Examples:
   - Count Italian HVD datasets by publisher on data.europa.eu
   - Query Wikidata for entities related to a dataset topic

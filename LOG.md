@@ -1,5 +1,11 @@
 # LOG
 
+## 2026-12-25
+
+### Shorter tool descriptions: no more `Args` lists (part of #32, not released)
+
+Tool descriptions repeated every parameter in an `Args` list, already described in the input schema that clients receive with them. Removed from the 18 tools that had one: descriptions go from 24,514 to 18,103 characters (-26%), the whole `tools/list` from 47,847 to 41,237 (-14%). What was only in `Args` stays as short prose: the `fq` rules of `ckan_package_search`, holder against organization in `ckan_find_relevant_datasets`. Added: which tool to use for `ckan_datastore_search` / `ckan_datastore_search_sql` and `ckan_package_show` / `ckan_list_resources`, and the SQL functions portals often refuse, with a rewrite (checked live on opendata.cro.ie: `TRIM(x)` refused, `btrim(x)` accepted). `tools/list` compared before and after: only the descriptions change. Tests 1160 passed. Still to do for #32: the Solr syntax and examples of `ckan_package_search` (5,453 characters).
+
 ## 2026-12-24
 
 ### `ckan_datastore_search`: a resource without a table points to its file (not released)

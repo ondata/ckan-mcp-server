@@ -110,14 +110,6 @@ export function registerOrganizationTools(server: McpServer) {
 
 Organizations are entities that publish and manage datasets.
 
-Args:
-  - server_url (string): Base URL of CKAN server
-  - all_fields (boolean): Return full objects vs just names (default: false)
-  - sort (string): Sort field (default: "name asc")
-  - limit (number): Maximum results (default: 100). Use 0 to get only the count via faceting
-  - offset (number): Pagination offset (default: 0)
-  - response_format ('markdown' | 'json'): Output format
-
 Returns:
   List of organizations with metadata. When limit=0, returns only the count of organizations with datasets.
 
@@ -282,13 +274,6 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
       title: "Show CKAN Organization Details",
       description: `Get details of a specific organization.
 
-Args:
-  - server_url (string): Base URL of CKAN server
-  - id (string): Organization ID or name
-  - include_datasets (boolean): Include list of datasets (default: true)
-  - include_users (boolean): Include list of users (default: false)
-  - response_format ('markdown' | 'json'): Output format
-
 Returns:
   Organization details with optional datasets and users
 
@@ -348,11 +333,6 @@ Typical workflow: ckan_organization_show → ckan_package_show (inspect a datase
 
 This tool provides a simpler interface than package_search for finding organizations.
 Wildcards are automatically added around the search pattern.
-
-Args:
-  - server_url (string): Base URL of CKAN server
-  - pattern (string): Search pattern (e.g., "toscana", "salute")
-  - response_format ('markdown' | 'json'): Output format
 
 Returns:
   List of matching organizations with dataset counts
