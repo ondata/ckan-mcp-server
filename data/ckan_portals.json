@@ -1,4 +1,4 @@
-{"source":"https://datashades.info/portals","fetched_at":"2026-12-24","portals":[
+{"source":"https://datashades.info/portals","fetched_at":"2026-12-25","portals":[
 {"Href":"http://annuario.comune.fi.it/ckan/","SiteInfo":{"site_title":"","locale_default":"en"},"Coordinates":{"country_name":"Italy"},"Version":"0.0.0","Plugins":[],"DatasetsNumber":0,"OrgNumber":0,"status":"active"},
 {"Href":"http://aperto.comune.torino.it/","SiteInfo":{"site_title":"","locale_default":"en"},"Coordinates":{"country_name":"Italy"},"Version":"0.0.0","Plugins":[],"DatasetsNumber":0,"OrgNumber":0,"status":"active"},
 {"Href":"http://app.podaci.gov.ba/","SiteInfo":{"site_title":"Portal otvorenih podataka","locale_default":"en"},"Coordinates":{"country_name":"Bosnia and Herzegovina"},"Version":"2.9.4","Plugins":["datastore"],"DatasetsNumber":12,"OrgNumber":3,"status":"active"},
