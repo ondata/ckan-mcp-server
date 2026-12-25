@@ -2,6 +2,12 @@
 
 ## 2026-12-25
 
+### `ckan_package_search`: description from 5,453 to 2,346 characters (#32, not released)
+
+Second step after #660; from the 6,562 of 0.4.156 it is -64%. All 20 descriptions: 24,514 -> 14,996 (-39%); whole `tools/list`: 47,847 -> 37,971 characters (-21%), 18,347 -> about 14,200 input tokens on Claude Haiku 5.5. What went: repeated Solr examples, and long sections on syntax hardly used (in 4,054 searches since 2026-10-01: fuzzy 0, boost 0, proximity 1), now one line. Kept: locale first, which date field, the `fq` OR rule (checked live on dati.gov.it: the wrong form returns all 77,778 datasets, the right one 57,284). `EXAMPLES.md` gains publisher and portal dates, `content_recent`, extras. Schemas unchanged, tests 1160 passed.
+
+First tool call compared on 21 questions with the descriptions of 0.4.156, #660 and this change: Claude Haiku 5.5 60, 63, 63 of 63. Claude Sonnet 5.6, on the draft before a last rewording of the locale note: 40, 42, 42 of 42. All the misses of 0.4.156 are SQL queries with `TRIM`, which many portals refuse: the note added in #660 removes them. On the translation question, 20 runs with Haiku: 20, 20, 19. Only the first call is measured, not the final answer (#605).
+
 ### Shorter tool descriptions: no more `Args` lists (part of #32, not released)
 
 Tool descriptions repeated every parameter in an `Args` list, already described in the input schema that clients receive with them. Removed from the 18 tools that had one: descriptions go from 24,514 to 18,103 characters (-26%), the whole `tools/list` from 47,847 to 41,237 (-14%). What was only in `Args` stays as short prose: the `fq` rules of `ckan_package_search`, holder against organization in `ckan_find_relevant_datasets`. Added: which tool to use for `ckan_datastore_search` / `ckan_datastore_search_sql` and `ckan_package_show` / `ckan_list_resources`, and the SQL functions portals often refuse, with a rewrite (checked live on opendata.cro.ie: `TRIM(x)` refused, `btrim(x)` accepted). `tools/list` compared before and after: only the descriptions change. Tests 1160 passed. Still to do for #32: the Solr syntax and examples of `ckan_package_search` (5,453 characters).
