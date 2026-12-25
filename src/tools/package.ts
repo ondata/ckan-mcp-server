@@ -871,31 +871,15 @@ Natural language mapping (important for tool callers):
   - "updated"/"modified" -> prefer modified; fallback to metadata_modified
   - For "recent in last X", consider using content_recent (issued with metadata_created fallback)
 
+Filter query (fq) rules:
+  - OR inside one field: fq=type:("A" OR "B"). Never type:"A" OR type:"B": the filter is
+    silently ignored and the entire catalog comes back.
+  - CKAN extras are indexed as extras_<field>: fq=extras_hvd_category:"<value>"
+
 Content-recent helper:
   - content_recent: if true, rewrites the query to use issued with a fallback to
     metadata_created when issued is missing.
   - content_recent_days: window for content_recent (default 30 days).
-
-Args:
-  - server_url (string): Base URL of CKAN server (e.g., "https://dati.gov.it/opendata")
-  - q (string): Search query using Solr syntax (default: "*:*" for all)
-  - fq (string): Filter query (e.g., "organization:comune-palermo")
-    IMPORTANT — Solr fq syntax rules:
-    1. OR inside a single field: use field:(val1 OR val2), NOT field:val1 OR field:val2.
-       Wrong: fq=type:"A" OR type:"B"  → silently ignored, returns entire catalog.
-       Right:  fq=type:("A" OR "B")
-    2. CKAN extras fields are indexed as extras_fieldname, not fieldname.
-       e.g. to filter on extra field "hvd_category" use fq=extras_hvd_category:"<value>"
-  - rows (number): Number of results to return (default: 10, max: 1000)
-  - start (number): Offset for pagination (default: 0)
-  - page (number): Page number (1-based); alias for start. Overrides start if provided.
-  - page_size (number): Results per page when using page (default: 10, max: 1000)
-  - sort (string): Sort field and direction (e.g., "metadata_modified desc")
-  - facet_field (array): Fields to facet on (e.g., ["organization", "tags"])
-  - facet_limit (number): Max facet values per field (default: 50)
-  - include_drafts (boolean): Include draft datasets (default: false)
-  - query_parser ('default' | 'text'): Override search parser behavior
-  - response_format ('markdown' | 'json'): Output format
 
 Returns:
   Search results with:
@@ -1274,24 +1258,13 @@ Use this instead of ckan_package_search when you want relevance-ranked results w
 explicit scoring across title, notes, tags, and organization fields.
 Use ckan_package_search instead when you need Solr filter syntax, facets, or pagination.
 
-Uses package_search for discovery and applies a local scoring model.
+Uses package_search for discovery and applies a local scoring model. Datasets that match every
+query term are fetched first; the rest fills in when they are fewer than limit.
 
-Args:
-  - server_url (string): Base URL of CKAN server (e.g., "https://dati.gov.it/opendata")
-  - query (string): Natural language or keyword query (e.g., "mobilità urbana", "air quality")
-  - limit (number): Number of datasets to return (default: 10)
-  - weights (object): Field weights for scoring — higher weight = more influence on rank
-    Default: title=4, tags=3, notes=2, organization=1, holder=4, publisher=2, coverage=4
-    coverage: bonus for datasets the portal returned with every query term required
-    (Solr mm=100%); these are fetched first, the rest fills in when they are fewer than limit
-    Note on holder vs organization: on federated catalogs (e.g. dati.gov.it), \`organization\`
-    is the harvesting catalog (e.g. Regione Puglia), while \`holder\` (DCAT-AP_IT dct:rightsHolder)
-    is the actual data owner (e.g. Comune di Lecce). Queries like "datasets from a specific Comune"
-    match \`holder\` correctly; matching only \`organization\` misses datasets harvested via
-    aggregators. \`publisher\` (dct:publisher) is scored separately at lower weight as it can
-    contain technical roles ("Redazione OD") rather than the institutional owner.
-  - query_parser ('default' | 'text'): Override search parser behavior
-  - response_format ('markdown' | 'json'): Output format
+Holder vs organization: on federated catalogs (e.g. dati.gov.it) \`organization\` is the harvesting
+catalog (e.g. Regione Puglia), \`holder\` the actual data owner (e.g. Comune di Lecce): for "datasets
+from a specific Comune" rely on \`holder\`. \`publisher\` weighs less because it can hold technical
+roles ("Redazione OD").
 
 Returns:
   Ranked datasets with relevance scores and per-field score breakdowns
@@ -1514,12 +1487,6 @@ Notes:
   - issued/modified are content dates when provided by the publisher.
   - JSON output adds metadata_harvested_at (same as metadata_modified).
 
-Args:
-  - server_url (string): Base URL of CKAN server
-  - id (string): Dataset ID or name (machine-readable slug)
-  - include_tracking (boolean): Include view/download statistics (default: false)
-  - response_format ('markdown' | 'json'): Output format
-
 On portals that use ckanext-scheming the schema's other root fields are added as "fields"
 ([{field, label, value}]), each with the label the schema gives it and the value as stored.
 Portals without scheming are unaffected.
@@ -1613,12 +1580,7 @@ Typical workflow: ckan_package_show → pick a resource with datastore_active=tr
 
 Returns a focused table of resources showing format, size, DataStore availability, and download URL.
 Use this to quickly assess what files a dataset contains before deciding how to access the data.
-
-Args:
-  - server_url (string): Base URL of CKAN server
-  - id (string): Dataset ID or name
-  - format_filter (string): Filter resources by format, case-insensitive (e.g., "CSV", "json", "XLSX")
-  - response_format ('markdown' | 'json'): Output format
+Use ckan_package_show instead when you need the full dataset metadata.
 
 Returns:
   Compact resource summary with name, ID, format, size, DataStore flag, and URL

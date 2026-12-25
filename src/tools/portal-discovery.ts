@@ -243,15 +243,6 @@ before querying them with other CKAN tools.
 If the user writes in another language (e.g. "Italia", "España", "Brasil"),
 translate to English ("Italy", "Spain", "Brazil") before calling this tool.
 
-Args:
-  - country (string): Country name in English (e.g. "Italy", "Brazil", "France")
-  - query (string): Keyword to match against portal title (e.g. "transport", "health")
-  - min_datasets (number): Minimum number of datasets (e.g. 100)
-  - language (string): Portal default locale code (e.g. "it", "en", "pt_BR", "fr")
-  - has_datastore (boolean): If true, return only portals with DataStore enabled (supports SQL queries)
-  - limit (number): Max results to return (default 10, max 50)
-  - response_format ('markdown' | 'json'): Output format (default: 'markdown')
-
 Returns:
   Ranked list of matching portals with URL, country, CKAN version, dataset count, and DataStore status.
 

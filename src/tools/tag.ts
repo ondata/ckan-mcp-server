@@ -59,14 +59,6 @@ export function registerTagTools(server: McpServer) {
 
 This returns tag names with counts, optionally filtered by dataset query or tag substring.
 
-Args:
-  - server_url (string): Base URL of CKAN server
-  - q (string): Dataset search query (default: "*:*")
-  - fq (string): Filter query (optional)
-  - tag_query (string): Filter tags by substring (optional)
-  - limit (number): Max tags to return (default: 100, max: 1000)
-  - response_format ('markdown' | 'json'): Output format
-
 Returns:
   List of tags with counts (from faceting)
 

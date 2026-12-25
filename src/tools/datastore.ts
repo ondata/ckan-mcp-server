@@ -258,18 +258,6 @@ When more rows exist than returned, the response gives the URL of the whole tabl
 (full_table_csv_url in JSON). If you need all rows, download that file instead of paging:
 it ignores the filters of the call.
 
-Args:
-  - server_url (string): Base URL of CKAN server
-  - resource_id (string): ID of the DataStore resource
-  - q (string | object): Full-text search (optional). A string searches all fields; an object such as { "column": "word" } searches only that column. Some portals refuse whole-table full-text search on large tables but accept the column form
-  - filters (object): Key-value filters (e.g., { "anno": 2023 })
-  - limit (number): Max rows to return (default: 100, max: 32000)
-  - offset (number): Pagination offset (default: 0)
-  - fields (array): Specific fields to return (optional)
-  - sort (string): Sort field with direction (e.g., "anno desc")
-  - distinct (boolean): Return distinct values (default: false)
-  - response_format ('markdown' | 'json'): Output format
-
 Returns:
   DataStore records matching query, always including available column names and types
 
@@ -360,11 +348,11 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
       description: `Run SQL queries on a CKAN DataStore resource.
 
 This endpoint is only available on CKAN portals with DataStore enabled and SQL access exposed.
+Use it for aggregates, GROUP BY, ranges and expressions; for exact-match filters, sorting and paging
+use ckan_datastore_search, which works on more portals.
 
-Args:
-  - server_url (string): Base URL of CKAN server
-  - sql (string): SQL query (e.g., SELECT * FROM "resource_id" LIMIT 10)
-  - response_format ('markdown' | 'json'): Output format
+Each portal allows its own list of SQL functions. Often refused: TRIM, NULLIF, COALESCE, CAST and the
+FILTER clause. Safer: btrim(x), CASE WHEN ... END, x::float, COUNT(CASE WHEN cond THEN 1 END).
 
 Returns:
   SQL query results from DataStore
