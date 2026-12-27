@@ -1,5 +1,11 @@
 # LOG
 
+## 2026-12-27
+
+### `openWorldHint: true` on all 20 tools (#663, closes #30, not yet released)
+
+Ten tools that query a portal chosen by the caller, such as `ckan_package_show` and `ckan_datastore_search`, still declared `openWorldHint: false`. Now all 20 declare `true`. Only the metadata in `tools/list` changes, not what the tools do. A new test (`tests/integration/tool-annotations.test.ts`) checks the hint on every tool with a `server_url`; it fails on the previous code. External contribution by @ramizwebti. Tests: 1161 passed.
+
 ## 2026-12-25
 
 ### v0.4.157
