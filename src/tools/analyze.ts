@@ -248,7 +248,7 @@ Typical workflow: ckan_catalog_stats (understand the portal) → ckan_package_se
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {

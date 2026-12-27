@@ -63,7 +63,7 @@ Typical workflow: ckan_status_show (verify server is up) → ckan_package_search
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {

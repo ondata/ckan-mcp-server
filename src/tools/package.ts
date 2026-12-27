@@ -1457,7 +1457,7 @@ Typical workflow: ckan_package_show → pick a resource with datastore_active=tr
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {
@@ -1548,7 +1548,7 @@ dataset's own resource URLs); set check_source_portal=true to enable it.`,
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {

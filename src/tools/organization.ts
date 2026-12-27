@@ -126,7 +126,7 @@ Typical workflow: ckan_organization_list → ckan_organization_show (inspect one
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {
@@ -289,7 +289,7 @@ Typical workflow: ckan_organization_show → ckan_package_show (inspect a datase
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {
