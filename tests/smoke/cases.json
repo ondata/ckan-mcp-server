@@ -159,6 +159,29 @@
       }
     },
     {
+      "name": "a place name in the query lifts that place's datasets",
+      "regression": "the portal's own order puts a Trento dataset first for this query; only the local ranking brings Piemonte up",
+      "tool": "ckan_find_relevant_datasets",
+      "server": "https://www.dati.gov.it/opendata",
+      "args": {
+        "query": "bonifica siti contaminati Piemonte",
+        "limit": 3
+      },
+      "expect": {
+        "total_min": 15,
+        "first_matches": "^Anagrafe .*[Ss]iti [Cc]ontaminati",
+        "terms_equal": [
+          "bonifica",
+          "siti",
+          "contaminati",
+          "piemonte"
+        ],
+        "field_min": {
+          "all_terms_results": 1
+        }
+      }
+    },
+    {
       "name": "accented terms contribute to the ranking",
       "regression": "\\b is ASCII in JS, so qualità scored zero",
       "tool": "ckan_find_relevant_datasets",
