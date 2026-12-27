@@ -284,7 +284,7 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {
@@ -373,7 +373,7 @@ Security note: SQL queries are forwarded directly to the CKAN DataStore API. The
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {

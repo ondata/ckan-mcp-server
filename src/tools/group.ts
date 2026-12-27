@@ -152,7 +152,7 @@ Typical workflow: ckan_group_list → ckan_group_show (inspect one) → ckan_pac
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {
@@ -253,7 +253,7 @@ Typical workflow: ckan_group_show → ckan_package_show (inspect a dataset) → 
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
-        openWorldHint: false
+        openWorldHint: true
       }
     },
     async (params) => {
