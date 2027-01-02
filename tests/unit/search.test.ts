@@ -462,7 +462,24 @@ describe('resolveSearchQuery — boolean-only wrapping', () => {
       'text'
     );
     expect(result.forcedTextField).toBe(true);
-    expect(result.effectiveQuery).toBe('text:(bandiera blu OR spiagge)');
+    expect(result.effectiveQuery).toBe('text:((bandiera AND blu) OR spiagge)');
+  });
+
+  // catalogue.data.gov.bc.ca, 2027-01-02: `text:(property transfer tax OR building permits OR
+  // housing starts)` returns 0, with each alternative grouped 42.
+  it.each([
+    ['building permits OR housing starts', 'text:((building AND permits) OR (housing AND starts))'],
+    ['"aree protette" OR parchi regionali OR cave', 'text:("aree protette" OR (parchi AND regionali) OR cave)'],
+    ['ugunsgrēk* dati OR VUGD', 'text:((ugunsgrēk* AND dati) OR VUGD)'],
+    // The caller's own logic is left alone.
+    ['aria OR acqua', 'text:(aria OR acqua)'],
+    ['(aria pulita OR acqua) AND Milano', 'text:((aria pulita OR acqua) AND Milano)'],
+    ['aria pulita OR acqua AND Milano', 'text:(aria pulita OR acqua AND Milano)'],
+    ['aria OR acqua -rifiuti', 'text:(aria OR acqua -rifiuti)'],
+    ['aria pulita OR', 'text:(aria pulita OR)'],
+    ['aria "non chiusa OR acqua', 'text:(aria "non chiusa OR acqua)'],
+  ])('groups alternatives of several words: %s', (query, expected) => {
+    expect(resolveSearchQuery('https://www.dati.gov.it/opendata', query, 'text').effectiveQuery).toBe(expected);
   });
 
   it('never wraps when the caller asked for the default parser', () => {

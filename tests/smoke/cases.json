@@ -80,6 +80,34 @@
       }
     },
     {
+      "name": "OR is honoured where the top tags are one word in two cases",
+      "regression": "v0.4.157: the probe compared Dipres with dipres and left the query unwrapped, 0 results instead of 53",
+      "tool": "ckan_package_search",
+      "server": "https://datos.gob.cl",
+      "args": {
+        "q": "\"plan regulador\" OR constructibilidad",
+        "rows": 2
+      },
+      "expect": {
+        "total_min": 20,
+        "wrapped": true
+      }
+    },
+    {
+      "name": "alternatives of several words are grouped",
+      "regression": "v0.4.157: 0 results instead of 42",
+      "tool": "ckan_package_search",
+      "server": "https://catalogue.data.gov.bc.ca",
+      "args": {
+        "q": "property transfer tax OR building permits OR housing starts",
+        "rows": 2
+      },
+      "expect": {
+        "total_min": 15,
+        "effective_contains": "(building AND permits)"
+      }
+    },
+    {
       "name": "unary operator survives, exclusion not inverted",
       "regression": "v0.4.121: escaping turned -rifiuti into a requirement, 7649 -> 398",
       "tool": "ckan_package_search",
