@@ -189,9 +189,18 @@ async function runDatastoreSql(serverUrl: string, sql: string): Promise<any> {
   }
 }
 
-/** One word, or one quoted phrase, as a tsquery term: inside quotes no character is syntax. */
-const tsTerm = (term: string): string =>
-  `'${term.replace(/^"|"$/g, "").replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
+const tsQuote = (text: string): string => `'${text.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
+
+/**
+ * A token as tsquery terms: inside quotes no character is syntax, but the words are required
+ * to be adjacent. Right for a phrase, not for `alpha,beta`, which plain text reads as two
+ * words: split where PostgreSQL does, and keep whole what it keeps whole (`3.14`, an email, a URL).
+ */
+function tsTerms(token: string): string[] {
+  if (token.startsWith('"')) return /[\p{L}\p{N}]/u.test(token) ? [tsQuote(token.slice(1, -1))] : [];
+  const words = /@|:\/\//.test(token) ? [token] : token.split(/[^\p{L}\p{M}\p{N}.\/-]+/u);
+  return words.filter((word) => /[\p{L}\p{N}]/u.test(word)).map(tsQuote);
+}
 
 /**
  * `gara appalto OR concorso` -> `('gara' & 'appalto') | 'concorso'`, or null when the text
@@ -204,7 +213,7 @@ function toTsQuery(text: string): string | null {
   const alternatives: string[][] = [[]];
   for (const token of tokens) {
     if (token === "OR") alternatives.push([]);
-    else if (token !== "AND") alternatives.at(-1)!.push(tsTerm(token));
+    else if (token !== "AND") alternatives.at(-1)!.push(...tsTerms(token));
   }
   if (alternatives.some((a) => a.length === 0)) return null;
   const several = alternatives.length > 1;

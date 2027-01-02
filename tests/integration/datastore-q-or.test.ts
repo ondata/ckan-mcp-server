@@ -38,9 +38,14 @@ describe("ckan_datastore_search q with OR", () => {
     ["gara appalto OR concorso", "('gara' & 'appalto') | 'concorso'"],
     ["gara AND appalto OR concorso", "('gara' & 'appalto') | 'concorso'"],
     ['Hartford OR "Twin City Fire"', "'Hartford' | 'Twin City Fire'"],
-    // Characters with a meaning in a tsquery stay inside the quotes.
-    ["dell'aria OR a:b&c|!d", "'dell''aria' | 'a:b&c|!d'"],
-    ["a\\b OR c", "'a\\\\b' | 'c'"]
+    // Words joined by punctuation are all required, not adjacent, as in plain text.
+    ["alpha,beta OR gamma", "('alpha' & 'beta') | 'gamma'"],
+    ["dell'aria OR a:b&c|!d", "('dell' & 'aria') | ('a' & 'b' & 'c' & 'd')"],
+    ["a\\b OR c", "('a' & 'b') | 'c'"],
+    // One token for PostgreSQL too.
+    ["3.14 OR 2024-01-05 OR info@example.org", "'3.14' | '2024-01-05' | 'info@example.org'"],
+    // In a phrase, characters with a meaning in a tsquery stay inside the quotes.
+    ['"l\'aria | a\\b" OR c', "'l''aria | a\\\\b' | 'c'"]
   ])("sends %s as a tsquery", async (q, expected) => {
     expect(await sentParams(q)).toMatchObject({ q: expected, plain: false });
   });
@@ -56,6 +61,7 @@ describe("ckan_datastore_search q with OR", () => {
     ["appalto or concorso"],
     ["ORO"],
     ["appalto OR"],
+    ["appalto OR ***"],
     ["(appalto OR concorso) roma"],
     ["appalto OR NOT concorso"],
     ['appalto OR "non chiusa']

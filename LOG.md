@@ -4,7 +4,7 @@
 
 ### `ckan_datastore_search`: `OR` in `q` means "or" (not yet released)
 
-CKAN reads `q` as plain text, where `OR` is one more word and every word is required: on openga.giustizia-amministrativa.it `appalto` has 54 rows, `concorso` 1,460, `appalto OR concorso` 0, with no error. Seen in 16 calls since 2026-10-27. With an uppercase `OR`, `q` is now sent as a PostgreSQL tsquery (`plain: false`), every word quoted so that no character is syntax; also in a column-scoped `q`. Parentheses, `NOT`, an open quote and any text without `OR` go as written. Live: openga 0 -> 1,514, data.boston.gov 0 -> 44, data.virginia.gov 0 -> 3. The prompt `ckan-analyze-dataset` named `ckan_resource_show`, a tool that does not exist: now `ckan_list_resources`, and a test checks every tool named in the prompts.
+CKAN reads `q` as plain text, where `OR` is one more word and every word is required: on openga.giustizia-amministrativa.it `appalto` has 54 rows, `concorso` 1,460, `appalto OR concorso` 0, with no error. Seen in 16 calls since 2026-10-27. With an uppercase `OR`, `q` is now sent as a PostgreSQL tsquery (`plain: false`), every word quoted so that no character is syntax, and words joined by punctuation (`alpha,beta`) split as in plain text; also in a column-scoped `q`. Parentheses, `NOT`, an open quote and any text without `OR` go as written. Live: openga 0 -> 1,514, data.boston.gov 0 -> 44, data.virginia.gov 0 -> 3. The prompt `ckan-analyze-dataset` named `ckan_resource_show`, a tool that does not exist: now `ckan_list_resources`, and a test checks every tool named in the prompts.
 
 ## 2026-12-27
 
