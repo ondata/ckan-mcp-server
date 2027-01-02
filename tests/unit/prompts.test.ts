@@ -44,7 +44,7 @@ describe("MCP guided prompts", () => {
     const text = buildDatasetAnalysisPromptText("https://demo.ckan.org", "my-dataset");
 
     expect(text).toContain("ckan_package_show");
-    expect(text).toContain("ckan_resource_show");
+    expect(text).toContain("ckan_list_resources");
     expect(text).toContain("ckan_datastore_search");
     expect(text).toContain("ckan_datastore_search_sql");
   });

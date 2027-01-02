@@ -189,6 +189,54 @@ async function runDatastoreSql(serverUrl: string, sql: string): Promise<any> {
   }
 }
 
+const tsQuote = (text: string): string => `'${text.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
+
+/**
+ * A token as tsquery terms: inside quotes no character is syntax, but the words are required
+ * to be adjacent. Right for a phrase, not for `alpha,beta`, which plain text reads as two
+ * words: split where PostgreSQL does, and keep whole what it keeps whole (`3.14`, an email, a URL).
+ */
+function tsTerms(token: string): string[] {
+  if (token.startsWith('"')) return /[\p{L}\p{N}]/u.test(token) ? [tsQuote(token.slice(1, -1))] : [];
+  const words = /@|:\/\//.test(token) ? [token] : token.split(/[^\p{L}\p{M}\p{N}.\/-]+/u);
+  return words.filter((word) => /[\p{L}\p{N}]/u.test(word)).map(tsQuote);
+}
+
+/**
+ * `gara appalto OR concorso` -> `('gara' & 'appalto') | 'concorso'`, or null when the text
+ * has a structure that is not a plain list of words and AND/OR.
+ */
+function toTsQuery(text: string): string | null {
+  if (/[()]/.test(text) || (text.match(/"/g) ?? []).length % 2) return null;
+  const tokens: string[] = text.match(/"[^"]*"|[^\s"]+/g) ?? [];
+  if (tokens.includes("NOT")) return null;
+  const alternatives: string[][] = [[]];
+  for (const token of tokens) {
+    if (token === "OR") alternatives.push([]);
+    else if (token !== "AND") alternatives.at(-1)!.push(...tsTerms(token));
+  }
+  if (alternatives.some((a) => a.length === 0)) return null;
+  const several = alternatives.length > 1;
+  return alternatives.map((a) => (several && a.length > 1 ? `(${a.join(" & ")})` : a.join(" & "))).join(" | ");
+}
+
+/**
+ * The `q` to send. CKAN reads it as plain text, where OR is one more word and every word is
+ * required: on openga.giustizia-amministrativa.it `appalto` has 54 rows, `concorso` 1460,
+ * `appalto OR concorso` 0 (2027-01-02). With an uppercase OR the text goes as a PostgreSQL
+ * tsquery (`plain: false`), 1514 rows; anything else is sent as written.
+ */
+function buildTextQuery(q: string | Record<string, string>): { q: string; plain?: false } {
+  const texts = typeof q === "string" ? [q] : Object.values(q);
+  const asWritten = { q: typeof q === "string" ? q : JSON.stringify(q) };
+  if (!texts.some((text) => /(^|\s)OR(\s|$)/.test(text))) return asWritten;
+
+  const converted = texts.map(toTsQuery);
+  if (converted.includes(null)) return asWritten;
+  if (typeof q === "string") return { q: converted[0]!, plain: false };
+  return { q: JSON.stringify(Object.fromEntries(Object.keys(q).map((column, i) => [column, converted[i]]))), plain: false };
+}
+
 /**
  * CKAN repeats in its answer the `filters` it applied. donnees.montreal.ca loses them on
  * GET and answers with the whole table, as if it were the filtered result; the same query
@@ -271,7 +319,7 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
       inputSchema: z.object({
         server_url: z.string().url().describe("Base URL of the CKAN server (e.g., https://dati.gov.it/opendata)"),
         resource_id: z.string().min(1).describe("UUID of the DataStore resource (from ckan_package_show resource.id where datastore_active is true)"),
-        q: z.union([z.string(), z.record(z.string())]).optional().describe("Full-text search: a string searches all fields; an object { \"column\": \"word\" } searches only that column (accepted by some portals that refuse full-text search on large tables)"),
+        q: z.union([z.string(), z.record(z.string())]).optional().describe("Full-text search: a string searches all fields; an object { \"column\": \"word\" } searches only that column (accepted by some portals that refuse full-text search on large tables). All words are required; uppercase OR separates alternatives, double quotes make a phrase with it: `gara appalto OR concorso`"),
         filters: z.record(z.any()).optional().describe("Key-value filters for exact matches (e.g., { \"regione\": \"Sicilia\", \"anno\": 2023 })"),
         limit: z.coerce.number().int().min(0).max(32000).optional().default(100).describe("Max rows to return (default 100, max 32000); use 0 to get only column names without data"),
         offset: z.coerce.number().int().min(0).optional().default(0).describe("Pagination offset"),
@@ -296,11 +344,7 @@ Typical workflow: ckan_package_search → ckan_package_show (find resource_id wi
           distinct: params.distinct
         };
 
-        if (typeof params.q === 'string') {
-          if (params.q) apiParams.q = params.q;
-        } else if (params.q && Object.keys(params.q).length > 0) {
-          apiParams.q = JSON.stringify(params.q);
-        }
+        if (params.q && Object.keys(params.q).length > 0) Object.assign(apiParams, buildTextQuery(params.q));
         if (params.filters) apiParams.filters = JSON.stringify(params.filters);
         if (params.fields) apiParams.fields = params.fields.join(',');
         if (params.sort) apiParams.sort = params.sort;
