@@ -22,23 +22,20 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
  */
 const _portalParserCache = new Map<string, boolean>();
 
-/** Terms safe to drop into a probe query verbatim: no Solr syntax. */
-const LITERAL_TERM = /^[\p{L}\p{N}_]+$/u;
+/** A term safe to drop into a probe query verbatim: no Solr syntax, not an operator. */
+const LITERAL_TERM = /^(?!(?:AND|OR|NOT)$)[\p{L}\p{N}_]+$/u;
+
+/** A word no catalog holds: `A OR <this>` must match exactly what `A` matches. */
+const ABSENT_TERM = "zqxjkvw";
 
 /**
- * Pick two terms that actually occur in this catalog, for the parser probe below.
+ * Pick a term that occurs in this catalog, for the parser probe below: a single word, since
+ * a multi-word term would need quoting and change the parse.
  *
- * They must be single words (a multi-word term would need quoting and change the
- * parse) and neither rare nor saturating: a term matching most of the catalog makes
- * `A OR B` indistinguishable from `A`, which is how the previous probe — hardcoded to
- * "data OR dati" — read dati.comune.milano.it as healthy while `aria OR acqua` there
- * returned 0 against 54 and 33 for the single terms.
- *
- * Tag facets first, since tags are in the catalog's own language; frequent title words
- * as a fallback for portals that expose no tag facets (open.canada.ca) or too few
- * (dati.regione.sicilia.it).
+ * Tag facets first, since tags are in the catalog's own language; the most frequent title
+ * word as a fallback for portals that expose no tag facets (open.canada.ca).
  */
-async function pickProbeTerms(serverUrl: string): Promise<[string, string] | null> {
+async function pickProbeTerm(serverUrl: string): Promise<string | null> {
   const facetRes = await makeCkanRequest<any>(serverUrl, 'package_search', {
     q: '*:*',
     rows: 0,
@@ -46,44 +43,27 @@ async function pickProbeTerms(serverUrl: string): Promise<[string, string] | nul
     'facet.limit': 100
   }).catch(() => null);
 
-  const total: number = facetRes?.count ?? 0;
-  if (!total) return null;
-
   const items: Array<{ name?: string; count?: number }> =
     facetRes?.search_facets?.tags?.items ?? [];
-  const usable = items
+  const tag = items
     // Letters, digits and underscore only: a tag like `open-data` or one carrying a
     // colon would be read as Solr syntax and skew the very query that measures the
     // parser. Unescaped is the point — the probe must look like an ordinary search.
     .filter(i => typeof i.name === 'string' && LITERAL_TERM.test(i.name))
-    .filter(i => (i.count ?? 0) >= total * 0.005 && (i.count ?? 0) <= total * 0.3)
-    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0));
-  if (usable.length >= 2) return [usable[0].name!, usable[1].name!];
+    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))[0];
+  if (tag) return tag.name!;
 
   const sampleRes = await makeCkanRequest<any>(serverUrl, 'package_search', {
     q: '*:*',
     rows: 25
   }).catch(() => null);
   const titles: string[] = (sampleRes?.results ?? []).map((r: any) => r?.title ?? '');
-  const words = titles.map(t => new Set(t.toLowerCase().split(/[^\p{L}\p{N}_]+/u).filter(w => w.length > 4)));
   const freq = new Map<string, number>();
-  for (const set of words) for (const w of set) freq.set(w, (freq.get(w) ?? 0) + 1);
-
-  const ranked = [...freq.entries()]
-    .filter(([w]) => LITERAL_TERM.test(w))
-    .sort((a, b) => b[1] - a[1]);
-  const first = ranked[0]?.[0];
-  if (!first) return null;
-
-  // The second term must not be a synonym of the first: if the two always occur in
-  // the same titles, `A OR B` equals `A` even when the portal honours OR, and the
-  // probe would cache a false negative. Prefer the most frequent word that appears
-  // somewhere the first one does not.
-  const independent = ranked
-    .slice(1)
-    .find(([w]) => words.some(set => set.has(w) && !set.has(first)));
-  const second = independent?.[0] ?? ranked[1]?.[0];
-  return second ? [first, second] : null;
+  for (const title of titles) {
+    const words = new Set(title.toLowerCase().split(/[^\p{L}\p{N}_]+/u).filter(w => w.length > 4));
+    for (const w of words) freq.set(w, (freq.get(w) ?? 0) + 1);
+  }
+  return [...freq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
 /**
@@ -96,46 +76,37 @@ async function pickProbeTerms(serverUrl: string): Promise<[string, string] | nul
  * data.stadt-zuerich.ch the catch-all `text` field returns 0 for every query, and
  * wrapping there loses everything.
  *
- * So: an `A OR B` that returns fewer hits than `A` or `B` alone is not being honoured,
- * and the wrapper is the fix only if the wrapped form actually returns more.
- * Four rows=0 counts, cached per portal for the session, negative verdicts included.
- * Callers must only reach here for queries that carry a boolean operator — nothing
- * else is ever wrapped, so nothing else needs to pay for this.
+ * So: one term of the catalog OR a word that is not there, bare and wrapped. Where OR is
+ * ignored the bare form finds nothing, and the wrapper is the fix only if it finds more.
+ * Two real terms cannot tell the cases apart when they always occur together: datos.gob.cl
+ * gave `Dipres` and `dipres`, data.gov.lv two tags of the same datasets (2027-01-02).
+ *
+ * One request at a time: opendata-ajuntament.barcelona.cat answers 503 to parallel ones.
+ * Cached per portal for the session, negative verdicts included. Callers must only reach
+ * here for queries that carry a boolean operator — nothing else is ever wrapped, so
+ * nothing else needs to pay for this.
  */
 async function probePortalParser(serverUrl: string): Promise<boolean> {
   const key = serverUrl.replace(/\/$/, '').toLowerCase();
   if (_portalParserCache.has(key)) return _portalParserCache.get(key)!;
 
-  const terms = await pickProbeTerms(serverUrl).catch(() => null);
-  if (!terms) return false;   // could not measure: do not wrap, and do not remember
+  const term = await pickProbeTerm(serverUrl);
+  if (!term) return false;   // could not measure: do not wrap, and do not remember
 
-  let needsText = false;
-  let measured = false;
-  {
-    const [a, b] = terms;
-    const count = async (q: string): Promise<number | null> => {
-      const res = await makeCkanRequest<any>(serverUrl, 'package_search', { q, rows: 0 })
-        .catch(() => null);
-      return typeof res?.count === 'number' ? res.count : null;
-    };
-    const [ca, cb, cOr, cText] = await Promise.all([
-      count(a),
-      count(b),
-      count(`${a} OR ${b}`),
-      count(`text:(${a} OR ${b})`)
-    ]);
-
-    if (ca !== null && cb !== null && cOr !== null && cText !== null) {
-      const booleanIgnored = cOr < Math.max(ca, cb);
-      needsText = booleanIgnored && cText > cOr;
-      measured = true;
-    }
-  }
+  const count = async (q: string): Promise<number | null> => {
+    const res = await makeCkanRequest<any>(serverUrl, 'package_search', { q, rows: 0 })
+      .catch(() => null);
+    return typeof res?.count === 'number' ? res.count : null;
+  };
+  const bare = await count(`${term} OR ${ABSENT_TERM}`);
+  const wrapped = bare === null ? null : await count(`text:(${term} OR ${ABSENT_TERM})`);
 
   // A portal that timed out or errored must not be written off for the whole
   // session: an unmeasured verdict is never cached, so the next boolean query on
   // that portal tries again.
-  if (measured) _portalParserCache.set(key, needsText);
+  if (bare === null || wrapped === null) return false;
+  const needsText = wrapped > bare;
+  _portalParserCache.set(key, needsText);
   return needsText;
 }
 

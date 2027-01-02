@@ -1,5 +1,11 @@
 # LOG
 
+## 2027-01-02
+
+### `OR` searches: no more false zeros (not yet released)
+
+`ckan_package_search` and `ckan_find_relevant_datasets` answered 0 to some `OR` queries on portals that have the datasets (Worker telemetry). Two causes. The probe that decides on the `text:(...)` wrapper compared two frequent tags: on datos.gob.cl they are `Dipres` and `dipres`, on data.gov.lv two tags of the same datasets, so `OR` looked honoured; opendata-ajuntament.barcelona.cat answers 503 to its parallel requests. Now it sends one catalogue term `OR` a made-up word, bare and wrapped, one request at a time. And alternatives of several words are grouped: `building permits OR housing starts` becomes `(building AND permits) OR (housing AND starts)`; queries with their own parentheses, `AND`/`NOT` or `-term` stay as written. Live on Node and `wrangler dev`, before and after: Chile 0 -> 53, Latvia 0 -> 20, Barcelona 0 -> 5, British Columbia 0 -> 42; Zürich, which must not be wrapped, unchanged (8). The skill suggested the failing form (`qualità aria OR air quality`): corrected, with what to do on a 0. Tests: 1175 passed, smoke 21/21 (2 new cases).
+
 ## 2026-12-27
 
 ### Smoke case: place name in the query

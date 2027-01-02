@@ -94,15 +94,19 @@ instead of applying `mm`. Measured on dati.gov.it, 2026-09-05:
 So the wrapper is applied **only to queries carrying a boolean operator**
 (`mayNeedTextWrapping` in `src/utils/search.ts`), and only when the portal needs it.
 
-`probePortalParser()` decides that per portal: it picks two terms that occur in the
-catalog — single-word tag facets between 0.5% and 30% of the catalog, falling back to
-frequent title words — and compares `A`, `B`, `A OR B` and `text:(A OR B)`. An `A OR B`
-returning fewer hits than `A` or `B` alone is not being honoured; the wrapper is the answer
-only if the wrapped form returns more. On `data.stadt-zuerich.ch` the `text` field returns 0
-for every query, so the probe correctly declines to wrap there.
+`probePortalParser()` decides that per portal: it takes one term that occurs in the
+catalog — the most frequent single-word tag, falling back to a frequent title word — and
+compares `A OR <made-up word>` with `text:(A OR <made-up word>)`. Where `OR` is ignored the
+first finds nothing; the wrapper is the answer only if it returns more. On
+`data.stadt-zuerich.ch` the `text` field returns 0 for every query, so the probe correctly
+declines to wrap there.
 
-Cost: nothing for a plain query, 5 extra `rows=0` calls the first time a boolean query hits
-a portal in a session, nothing afterwards (cached, negative verdicts included).
+Inside the wrapper, alternatives of several words are grouped: `building permits OR housing
+starts` becomes `text:((building AND permits) OR (housing AND starts))`. A query with its own
+parentheses, `AND`/`NOT` or `-term` is left as written.
+
+Cost: nothing for a plain query, 3 or 4 extra calls, one at a time, the first time a boolean
+query hits a portal in a session, nothing afterwards (cached, negative verdicts included).
 
 ### Adding a New Portal
 
