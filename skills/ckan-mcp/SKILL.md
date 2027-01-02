@@ -73,7 +73,7 @@ Use when: user mentions a country but no specific portal URL.
 Example: "What data on pollution is available in Canada?"
 -> ckan_find_portals(country="Canada")
 -> ckan_status_show(server_url="https://open.canada.ca/data")
--> ckan_package_search(server_url=..., q="pollution OR air quality")
+-> ckan_package_search(server_url=..., q="pollution OR (air AND quality)")
 
 Example: national portal unreachable
 -> ckan_find_portals(country="Argentina")
@@ -281,7 +281,7 @@ wants a structured comparison of several datasets (e.g., coverage, formats, publ
 ```
 Example: "Find the most relevant datasets on air pollution in Italy"
 -> ckan_find_relevant_datasets(server_url="https://www.dati.gov.it/opendata",
-                               query="air pollution OR inquinamento aria")
+                               query="(air AND pollution) OR (inquinamento AND aria)")
 
 Example: "Compare these three traffic datasets"
 -> ckan_analyze_datasets(server_url=..., dataset_ids=[...])
@@ -354,17 +354,27 @@ Example: "Which vocabulary covers open government datasets?"
   `fq` or AND-ed in `q`, never in the OR pool.
   ```
   # Correct — topic bilingue, place as filter
-  q="qualità aria OR air quality"  fq="organization:comune-di-milano"
+  q="(qualità AND aria) OR (air AND quality)"  fq="organization:comune-di-milano"
 
   # Wrong — OR-joining a place name explodes results with off-topic datasets
-  q="qualità aria OR air quality OR Milano"
+  q="(qualità AND aria) OR (air AND quality) OR Milano"
   ```
 - Use Solr `fq` for hard filters: `fq="organization:regione-toscana"`
 - Wildcard for broad match: `q="trasport*"` (matches trasporto, trasporti, transport...)
 - Use `ckan_tag_list` to discover available tags on a portal before building
   tag-based filters — then use `fq="tags:TAG"` to narrow results precisely.
 
-**Long OR queries — parser issue**: some portals use a restrictive default parser that silently breaks multi-term `OR` queries (returns 0 results). If a complex `OR` query returns 0, retry with `query_parser: "text"`:
+**OR between alternatives of several words**: group each one, or quote it if it is a fixed phrase. Without grouping, `OR` joins only the two words next to it and the others become mandatory, often with 0 results.
+```
+# Correct
+q="(building AND permits) OR (housing AND starts)"
+q="\"plan regulador\" OR constructibilidad"
+
+# Wrong
+q="building permits OR housing starts"
+```
+
+**0 results from an `OR` query**: do not conclude that the data is missing. Search one of the terms alone; if it has results, the portal ignored `OR`: retry with `query_parser: "text"`.
 ```
 ckan_package_search(server_url=..., q="hotel OR alberghi OR ospitalita", query_parser="text")
 ```

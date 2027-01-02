@@ -236,6 +236,30 @@ export function normalizeMatchAll(query: string): string {
   return trimmed === "" || trimmed === "*" ? DEFAULT_SEARCH_QUERY : query;
 }
 
+/**
+ * `building permits OR housing starts` -> `(building AND permits) OR (housing AND starts)`.
+ *
+ * Solr binds OR to the two words next to it and requires the others, so inside `text:(...)`
+ * alternatives of several words lose their meaning: on catalogue.data.gov.bc.ca
+ * `property transfer tax OR building permits OR housing starts` returns 0, grouped 42.
+ *
+ * Only for a plain list of alternatives: with parentheses, AND/NOT, a unary operator or an
+ * open quote the caller has a structure of their own, and the query stays as written.
+ */
+function groupOrAlternatives(query: string): string {
+  const terms = splitQueryTerms(query);
+  const ownStructure = (t: string) => /^(AND|NOT|&&|\|\|)$/.test(t) || /^[+\-!]/.test(t) || /[()]/.test(t);
+  if (!terms.includes("OR") || terms.some(ownStructure) || (query.match(/"/g) ?? []).length % 2) return query;
+
+  const alternatives: string[][] = [[]];
+  for (const term of terms) {
+    if (term === "OR") alternatives.push([]);
+    else alternatives.at(-1)!.push(term);
+  }
+  if (alternatives.some(a => a.length === 0)) return query;
+  return alternatives.map(a => (a.length > 1 ? `(${a.join(" AND ")})` : a[0])).join(" OR ");
+}
+
 export function resolveSearchQuery(
   serverUrl: string,
   query: string,
@@ -259,7 +283,7 @@ export function resolveSearchQuery(
       hasExplicitBooleanOperator(trimmedQuery);
   }
 
-  let effectiveQuery = forceTextField ? `text:(${escapeForTextWrapping(query)})` : query;
+  let effectiveQuery = forceTextField ? `text:(${escapeForTextWrapping(groupOrAlternatives(query))})` : query;
   effectiveQuery = convertDateMathForUnsupportedFields(effectiveQuery);
 
   return { effectiveQuery, forcedTextField: forceTextField };

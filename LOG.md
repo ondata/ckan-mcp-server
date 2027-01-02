@@ -6,6 +6,10 @@
 
 CKAN reads `q` as plain text, where `OR` is one more word and every word is required: on openga.giustizia-amministrativa.it `appalto` has 54 rows, `concorso` 1,460, `appalto OR concorso` 0, with no error. Seen in 16 calls since 2026-10-27. With an uppercase `OR`, `q` is now sent as a PostgreSQL tsquery (`plain: false`), every word quoted so that no character is syntax, and words joined by punctuation (`alpha,beta`) split as in plain text; also in a column-scoped `q`. Parentheses, `NOT`, an open quote and any text without `OR` go as written. Live: openga 0 -> 1,514, data.boston.gov 0 -> 44, data.virginia.gov 0 -> 3. The prompt `ckan-analyze-dataset` named `ckan_resource_show`, a tool that does not exist: now `ckan_list_resources`, and a test checks every tool named in the prompts.
 
+### `OR` searches: no more false zeros (not yet released)
+
+`ckan_package_search` and `ckan_find_relevant_datasets` answered 0 to some `OR` queries on portals that have the datasets (Worker telemetry). Two causes. The probe that decides on the `text:(...)` wrapper compared two frequent tags: on datos.gob.cl they are `Dipres` and `dipres`, on data.gov.lv two tags of the same datasets, so `OR` looked honoured; opendata-ajuntament.barcelona.cat answers 503 to its parallel requests. Now it sends one catalogue term `OR` a made-up word, bare and wrapped, one request at a time. And alternatives of several words are grouped: `building permits OR housing starts` becomes `(building AND permits) OR (housing AND starts)`; queries with their own parentheses, `AND`/`NOT` or `-term` stay as written. Live on Node and `wrangler dev`, before and after: Chile 0 -> 53, Latvia 0 -> 20, Barcelona 0 -> 5, British Columbia 0 -> 42; Zürich, which must not be wrapped, unchanged (8). The skill suggested the failing form (`qualità aria OR air quality`): corrected, with what to do on a 0. Tests: 1175 passed, smoke 21/21 (2 new cases).
+
 ## 2026-12-27
 
 ### Smoke case: place name in the query
