@@ -2,11 +2,15 @@
 
 ## 2027-01-02
 
-### `ckan_datastore_search`: `OR` in `q` means "or" (not yet released)
+### v0.4.158
+
+Released the same day as #667 and #668 by explicit decision (seventh exception to the release cadence rule). What changes for a caller: `OR` searches no longer come back empty when the portal has the data, for datasets (#667) and inside DataStore tables (#668); the prompt `ckan-analyze-dataset` names an existing tool (#668); all 20 tools declare `openWorldHint: true` (#663). Gate: tests 1194 passed, smoke 21/21.
+
+### `ckan_datastore_search`: `OR` in `q` means "or" (released in 0.4.158)
 
 CKAN reads `q` as plain text, where `OR` is one more word and every word is required: on openga.giustizia-amministrativa.it `appalto` has 54 rows, `concorso` 1,460, `appalto OR concorso` 0, with no error. Seen in 16 calls since 2026-10-27. With an uppercase `OR`, `q` is now sent as a PostgreSQL tsquery (`plain: false`), every word quoted so that no character is syntax, and words joined by punctuation (`alpha,beta`) split as in plain text; also in a column-scoped `q`. Parentheses, `NOT`, an open quote and any text without `OR` go as written. Live: openga 0 -> 1,514, data.boston.gov 0 -> 44, data.virginia.gov 0 -> 3. The prompt `ckan-analyze-dataset` named `ckan_resource_show`, a tool that does not exist: now `ckan_list_resources`, and a test checks every tool named in the prompts.
 
-### `OR` searches: no more false zeros (not yet released)
+### `OR` searches: no more false zeros (released in 0.4.158)
 
 `ckan_package_search` and `ckan_find_relevant_datasets` answered 0 to some `OR` queries on portals that have the datasets (Worker telemetry). Two causes. The probe that decides on the `text:(...)` wrapper compared two frequent tags: on datos.gob.cl they are `Dipres` and `dipres`, on data.gov.lv two tags of the same datasets, so `OR` looked honoured; opendata-ajuntament.barcelona.cat answers 503 to its parallel requests. Now it sends one catalogue term `OR` a made-up word, bare and wrapped, one request at a time. And alternatives of several words are grouped: `building permits OR housing starts` becomes `(building AND permits) OR (housing AND starts)`; queries with their own parentheses, `AND`/`NOT` or `-term` stay as written. Live on Node and `wrangler dev`, before and after: Chile 0 -> 53, Latvia 0 -> 20, Barcelona 0 -> 5, British Columbia 0 -> 42; Zürich, which must not be wrapped, unchanged (8). The skill suggested the failing form (`qualità aria OR air quality`): corrected, with what to do on a 0. Tests: 1175 passed, smoke 21/21 (2 new cases).
 
@@ -16,7 +20,7 @@ CKAN reads `q` as plain text, where `OR` is one more word and every word is requ
 
 New `ckan_find_relevant_datasets` case in `tests/smoke/cases.json`: `bonifica siti contaminati Piemonte` on dati.gov.it must return the Piemonte register of contaminated sites first. In the portal's own order, which `ckan_package_search` keeps, a Trento dataset comes first.
 
-### `openWorldHint: true` on all 20 tools (#663, closes #30, not yet released)
+### `openWorldHint: true` on all 20 tools (#663, closes #30, released in 0.4.158)
 
 Ten tools that query a portal chosen by the caller, such as `ckan_package_show` and `ckan_datastore_search`, still declared `openWorldHint: false`. Now all 20 declare `true`. Only the metadata in `tools/list` changes, not what the tools do. A new test (`tests/integration/tool-annotations.test.ts`) checks the hint on every tool with a `server_url`; it fails on the previous code. External contribution by @ramizwebti. Tests: 1161 passed.
 
