@@ -16,11 +16,11 @@ ckan_package_show({
 })
 
 ## Step 2: Inspect resources
-For each resource, use \`ckan_resource_show\` to confirm fields like format, url, and datastore availability:
+Use \`ckan_list_resources\` to compare format, url, and datastore availability of its resources:
 
-ckan_resource_show({
+ckan_list_resources({
   server_url: "${serverUrl}",
-  id: "<resource-id>"
+  id: "${id}"
 })
 
 ## Step 3: Explore DataStore (if available)
